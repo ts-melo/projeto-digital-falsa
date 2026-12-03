@@ -1,0 +1,218 @@
+"""Métodos clássicos (features manuais + classificador) para PAD.
+
+Uso:
+    python src/train_classic.py --method baseline_pixel --scenario A --seed 0
+    python src/train_classic.py --method lbp_svm --scenario B --held_out blur --seed 0
+
+Métodos disponíveis (ver METHODS):
+    baseline_pixel  estatísticas de pixel + Regressão Logística (controle trivial)
+    lbp_svm         LBP uniforme (grade 4x4, raios 1/2/3) + SVM RBF
+
+Saídas:
+    results/features/<feature>.npy        cache de features (ordem do metadata.csv)
+    results/scores/<method>_<scenario>_<held_out>_<seed>.csv   (val e test)
+    results/metrics.csv                   (via evaluate.py; linhas antigas da mesma
+                                           execução são substituídas)
+    results/timings.csv                   tempo de extração, busca e treino
+
+Protocolo: StandardScaler, class_weight="balanced", busca de
+hiperparâmetros na validação (critério: AUC ROC na validação, independente de
+limiar), modelo final treinado só no treino (a validação também fixa o limiar),
+score = decision_function (alto = ataque).
+"""
+import argparse
+import itertools
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from skimage.feature import local_binary_pattern
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+
+import evaluate as ev
+from prepare_data import get_split, load_image, load_meta
+
+ROOT = Path(__file__).resolve().parent.parent
+RESULTS = ROOT / "results"
+
+
+# ---------------------------- features ----------------------------
+def feat_pixel_stats(img):
+    """Média, desvio, histograma de 16 bins (normalizado) e energia de gradiente."""
+    hist, _ = np.histogram(img, bins=16, range=(0.0, 1.0))
+    hist = hist / img.size
+    gy, gx = np.gradient(img)
+    grad_energy = np.mean(gx ** 2 + gy ** 2)
+    return np.concatenate([[img.mean(), img.std()], hist, [grad_energy]])
+
+
+LBP_CONFIGS = [(8, 1), (16, 2), (24, 3)]  # (P vizinhos, raio R)
+LBP_GRID = 4
+
+
+def feat_lbp(img):
+    """Histogramas LBP 'uniform' (rotação-invariante, P+2 bins) por bloco de uma
+    grade 4x4, para R = 1, 2, 3. Dimensão: 16 * (10 + 18 + 26) = 864."""
+    img8 = (img * 255).astype(np.uint8)
+    h, w = img8.shape
+    bh, bw = h // LBP_GRID, w // LBP_GRID
+    feats = []
+    for P, R in LBP_CONFIGS:
+        codes = local_binary_pattern(img8, P, R, method="uniform")
+        for i in range(LBP_GRID):
+            for j in range(LBP_GRID):
+                block = codes[i * bh:(i + 1) * bh, j * bw:(j + 1) * bw]
+                hist, _ = np.histogram(block, bins=P + 2, range=(0, P + 2))
+                feats.append(hist / block.size)
+    return np.concatenate(feats)
+
+
+FEATURES = {"pixel_stats": feat_pixel_stats, "lbp": feat_lbp}
+
+
+def load_features(name, meta, processed_dir):
+    """Extrai (ou lê do cache) a matriz de features na ordem de meta['path']."""
+    cache_dir = RESULTS / "features"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    f_npy, f_paths = cache_dir / f"{name}.npy", cache_dir / f"{name}_paths.csv"
+    if f_npy.exists() and f_paths.exists():
+        cached_paths = pd.read_csv(f_paths)["path"].tolist()
+        if cached_paths == meta["path"].tolist():
+            f_t = cache_dir / f"{name}_time.txt"
+            return np.load(f_npy), (float(f_t.read_text()) if f_t.exists() else None)
+        print(f"[aviso] cache de '{name}' não bate com metadata.csv; recalculando.")
+    fn = FEATURES[name]
+    t0 = time.perf_counter()
+    X = np.stack([fn(load_image(processed_dir, p)) for p in meta["path"]])
+    t_extract = time.perf_counter() - t0
+    np.save(f_npy, X)
+    meta[["path"]].to_csv(f_paths, index=False)
+    (cache_dir / f"{name}_time.txt").write_text(f"{t_extract:.3f}")
+    print(f"features '{name}': {X.shape}, extraídas em {t_extract:.1f}s")
+    return X, t_extract
+
+
+# --------------------------- classificadores ---------------------------
+def make_logreg(seed, C):
+    return make_pipeline(StandardScaler(), LogisticRegression(
+        C=C, class_weight="balanced", max_iter=5000, random_state=seed))
+
+
+def make_svm_rbf(seed, C, gamma):
+    return make_pipeline(StandardScaler(), SVC(
+        kernel="rbf", C=C, gamma=gamma, class_weight="balanced", random_state=seed))
+
+
+METHODS = {
+    "baseline_pixel": dict(feature="pixel_stats", model=make_logreg,
+                           grid={"C": [0.001, 0.01, 0.1, 1, 10, 100]}),
+    # gamma relativo a 1/n_features (features padronizadas => equivale a 'scale')
+    "lbp_svm": dict(feature="lbp", model=make_svm_rbf,
+                    grid={"C": [0.1, 1, 10, 100], "gamma_mult": [0.1, 1, 10]}),
+}
+
+
+def resolve_params(params, n_features):
+    p = dict(params)
+    if "gamma_mult" in p:
+        p["gamma"] = p.pop("gamma_mult") / n_features
+    return p
+
+
+def grid_search(cfg, Xtr, ytr, Xva, yva, seed):
+    keys = list(cfg["grid"])
+    best = None
+    for values in itertools.product(*(cfg["grid"][k] for k in keys)):
+        params = dict(zip(keys, values))
+        clf = cfg["model"](seed, **resolve_params(params, Xtr.shape[1])).fit(Xtr, ytr)
+        auc = roc_auc_score(yva, clf.decision_function(Xva))
+        print(f"  {params}  AUC_val={auc:.5f}")
+        if best is None or auc > best[1]:
+            best = (params, auc, clf)
+    return best
+
+
+# ------------------------------- main -------------------------------
+def append_replacing(df, path, keys):
+    """Acrescenta df em path, removendo antes as linhas com as mesmas chaves."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        old = pd.read_csv(path)
+        k = df[keys].iloc[0].astype(str).tolist()
+        mask = (old[keys].astype(str) == k).all(axis=1)
+        df = pd.concat([old[~mask], df], ignore_index=True)
+    df.to_csv(path, index=False)
+
+
+def main(a):
+    np.random.seed(a.seed)
+    if a.scenario == "B" and a.held_out not in ("blur", "noise", "dilate", "print", "elastic"):
+        raise SystemExit("cenário B exige --held_out <ataque>")
+    held = a.held_out if a.scenario == "B" else "none"
+    cfg = METHODS[a.method]
+
+    meta = load_meta(a.data)
+    X_all, t_extract = load_features(cfg["feature"], meta, a.data)
+    row_of = {p: i for i, p in enumerate(meta["path"])}
+
+    def xy(split):
+        m = get_split(meta, split, a.scenario, a.held_out)
+        return m, X_all[m["path"].map(row_of).values], m["label"].values
+
+    mtr, Xtr, ytr = xy("train")
+    mva, Xva, yva = xy("val")
+    mte, Xte, _ = xy("test")  # no B o teste contém o ataque reservado
+
+    print(f"{a.method} | cenário {a.scenario} | held_out={held} | seed={a.seed}")
+    print(f"treino {len(mtr)}  val {len(mva)}  teste {len(mte)}")
+    t0 = time.perf_counter()
+    params, auc_val, _ = grid_search(cfg, Xtr, ytr, Xva, yva, a.seed)
+    t_search = time.perf_counter() - t0
+
+    t0 = time.perf_counter()
+    clf = cfg["model"](a.seed, **resolve_params(params, Xtr.shape[1])).fit(Xtr, ytr)
+    t_train = time.perf_counter() - t0
+    print(f"melhor: {params} (AUC_val={auc_val:.5f}); treino final {t_train:.2f}s")
+
+    # val completa (inclui o ataque reservado no B; evaluate.py o exclui do limiar)
+    mva_full = meta[meta["split"] == "val"].reset_index(drop=True)
+    Xva_full = X_all[mva_full["path"].map(row_of).values]
+    out = []
+    for m, X in [(mva_full, Xva_full), (mte, Xte)]:
+        d = m[["path", "split", "label", "attack"]].copy()
+        d["score"] = clf.decision_function(X)
+        out.append(d)
+    scores = pd.concat(out, ignore_index=True)
+
+    tag = f"{a.method}_{a.scenario}_{held}_{a.seed}"
+    sc_path = RESULTS / "scores" / f"{tag}.csv"
+    sc_path.parent.mkdir(parents=True, exist_ok=True)
+    scores.to_csv(sc_path, index=False)
+
+    res = ev.evaluate(scores, a.method, a.scenario, a.seed,
+                      a.held_out if a.scenario == "B" else None)
+    res["held_out"] = held
+    append_replacing(res, RESULTS / "metrics.csv", ["method", "scenario", "held_out", "seed"])
+    print(res[["attack", "apcer", "bpcer", "accuracy", "f1"]].to_string(index=False))
+
+    timing = pd.DataFrame([dict(method=a.method, scenario=a.scenario, held_out=held,
+                                seed=a.seed, feature=cfg["feature"],
+                                t_extract_s=t_extract, t_search_s=t_search,
+                                t_train_final_s=t_train, best_params=str(params),
+                                auc_val=auc_val)])
+    append_replacing(timing, RESULTS / "timings.csv", ["method", "scenario", "held_out", "seed"])
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--method", choices=list(METHODS), required=True)
+    ap.add_argument("--scenario", choices=["A", "B"], default="A")
+    ap.add_argument("--held_out", default=None)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--data", default=str(ROOT / "data" / "processed"))
+    main(ap.parse_args())
