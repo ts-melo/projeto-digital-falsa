@@ -21,6 +21,12 @@ Os scripts de treino usam automaticamente `data/processed_s<seed>`.
 
 **Os ataques são transformações de imagem (sintéticas), não ataques físicos.**
 
+A moldura das fotos do SOCOFing é cortada antes dos ataques (`read_raw` em
+`prepare_data.py`). Para conferir que a borda não virou atalho:
+
+    python src/check_border.py --seeds 0 1 2
+    python src/show_examples.py --seed 0   # figuras em results/figures/
+
 ## Métodos clássicos
 
     python src/train_classic.py --method baseline_pixel --scenario A --seed 0

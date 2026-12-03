@@ -66,6 +66,22 @@ ATTACK_FN = {"blur": atk_blur, "noise": atk_noise, "dilate": atk_dilate,
              "print": atk_print, "elastic": atk_elastic}
 
 
+# Moldura do SOCOFing (igual nas imagens 103x96 e 298x241): 2 px cinza em cima e
+# à esquerda, 4 px pretos à direita e embaixo. Ela é cortada ANTES dos ataques:
+# senão cada transformação altera a moldura de um jeito próprio e um classificador
+# acerta olhando só a borda (verificado: AUC 0,9999 usando só 4 px de borda).
+FRAME_CROP = dict(top=3, bottom=5, left=3, right=5)  # moldura + 1 px de folga
+
+
+def read_raw(path):
+    """Lê a imagem original em tons de cinza e remove a moldura."""
+    img = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
+    if img is None:
+        return None
+    c = FRAME_CROP
+    return img[c["top"]:img.shape[0] - c["bottom"], c["left"]:img.shape[1] - c["right"]]
+
+
 def common_pipeline(img):
     """Aplicado a TODAS as imagens (legítimas e ataques)."""
     return cv2.resize(img, (IMG_SIZE, IMG_SIZE), interpolation=cv2.INTER_AREA)
@@ -103,7 +119,7 @@ def main(socofing_real, out_dir, seed):
 
     rows = []
     for i, r in enumerate(df.itertuples()):
-        img = cv2.imread(str(r.src), cv2.IMREAD_GRAYSCALE)
+        img = read_raw(r.src)
         if img is None:
             continue
         if r.role == "spoof":

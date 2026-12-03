@@ -1,7 +1,7 @@
-method,scenario,held_out,seed,feature,t_extract_s,t_search_s,t_train_final_s,best_params,auc_val,data,n_jobs_extract
-baseline_pixel,A,none,0,pixel_stats,11.383475700000416,0.082945699999982,0.0120000999959302,{'C': 1},0.9986962962962964,processed_s0,12.0
-baseline_pixel,A,none,1,pixel_stats,11.50888730000588,0.0764774999988731,0.0127150999978766,{'C': 10},0.999906172839506,processed_s1,12.0
-lbp_svm,A,none,0,lbp,21.229632499998843,59.25679510000191,0.5054041999974288,"{'C': 10, 'gamma_mult': 1}",0.99999012345679,processed_s0,12.0
-lbp_svm,A,none,1,lbp,20.48502390000067,42.564882300001045,1.058870200002275,"{'C': 0.1, 'gamma_mult': 1}",1.0,processed_s1,12.0
-baseline_pixel,A,none,2,pixel_stats,10.20013900000049,0.0779480000055627,0.0079068999984883,{'C': 0.1},0.9986024691358024,processed_s2,12.0
-lbp_svm,A,none,2,lbp,18.429503500003193,41.37822540000343,1.0443605999971624,"{'C': 0.1, 'gamma_mult': 1}",1.0,processed_s2,12.0
+method,scenario,held_out,seed,data,feature,n_jobs_extract,t_extract_s,t_search_s,t_train_final_s,best_params,auc_val
+baseline_pixel,A,none,0,processed_s0,pixel_stats,12,3.986558499993407,0.0889393000034033,0.0222630999996908,{'C': 100},0.9928197530864198
+lbp_svm,A,none,0,processed_s0,lbp,12,18.32748410000204,64.24193959999684,1.5207968999966397,"{'C': 10, 'gamma_mult': 1}",0.9999851851851852
+baseline_pixel,A,none,1,processed_s1,pixel_stats,12,13.501946799995494,0.1815855999957421,0.0369495999984792,{'C': 1},0.993995061728395
+lbp_svm,A,none,1,processed_s1,lbp,12,38.37128820000362,84.52549510000244,1.8119766999952844,"{'C': 1, 'gamma_mult': 1}",1.0
+baseline_pixel,A,none,2,processed_s2,pixel_stats,12,14.020788300003916,0.229545499998494,0.0531332000027759,{'C': 10},0.990874074074074
+lbp_svm,A,none,2,processed_s2,lbp,12,45.18826740000077,53.95759480000561,0.8022576000003028,"{'C': 10, 'gamma_mult': 1}",1.0
