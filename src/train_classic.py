@@ -18,9 +18,11 @@ Métodos disponíveis (ver METHODS):
 Saídas:
     results/features/<pasta_dados>/<feature>.npy   cache de features (ordem do metadata.csv)
     results/scores/<method>_<scenario>_<held_out>_<seed>.csv   (val e test)
-    results/metrics.csv                   (via evaluate.py; linhas antigas da mesma
-                                           execução são substituídas)
-    results/timings.csv                   tempo de extração, busca e treino
+    results/metrics/<tag>.csv             métricas desta execução (via evaluate.py)
+    results/timings/<tag>.csv             tempo de extração, busca e treino
+    Um arquivo por execução permite rodar várias em paralelo (e os dois fluxos do
+    trabalho não editam o mesmo arquivo). Para juntar tudo em results/metrics.csv
+    e results/timings.csv: python src/collect_results.py
 
 Protocolo: StandardScaler, class_weight="balanced", busca de
 hiperparâmetros na validação (critério: AUC ROC na validação, independente de
@@ -222,15 +224,11 @@ def grid_search(cfg, Xtr, ytr, Xva, yva, seed):
 
 
 # ------------------------------- main -------------------------------
-def append_replacing(df, path, keys):
-    """Acrescenta df em path, removendo antes as linhas com as mesmas chaves."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists():
-        old = pd.read_csv(path)
-        k = df[keys].iloc[0].astype(str).tolist()
-        mask = (old[keys].astype(str) == k).all(axis=1)
-        df = pd.concat([old[~mask], df], ignore_index=True)
-    df.to_csv(path, index=False)
+def save_run(df, kind, tag):
+    """Salva results/<kind>/<tag>.csv (sobrescreve a mesma execução)."""
+    d = RESULTS / kind
+    d.mkdir(parents=True, exist_ok=True)
+    df.to_csv(d / f"{tag}.csv", index=False)
 
 
 def main(a):
@@ -281,7 +279,7 @@ def main(a):
     res = ev.evaluate(scores, a.method, a.scenario, a.seed,
                       a.held_out if a.scenario == "B" else None)
     res["held_out"] = held
-    append_replacing(res, RESULTS / "metrics.csv", ["method", "scenario", "held_out", "seed"])
+    save_run(res, "metrics", tag)
     print(res[["attack", "apcer", "bpcer", "accuracy", "f1"]].to_string(index=False))
 
     timing = pd.DataFrame([dict(method=a.method, scenario=a.scenario, held_out=held,
@@ -290,7 +288,7 @@ def main(a):
                                 t_extract_s=t_extract, t_search_s=t_search,
                                 t_train_final_s=t_train, best_params=str(params),
                                 auc_val=auc_val)])
-    append_replacing(timing, RESULTS / "timings.csv", ["method", "scenario", "held_out", "seed"])
+    save_run(timing, "timings", tag)
 
 
 if __name__ == "__main__":

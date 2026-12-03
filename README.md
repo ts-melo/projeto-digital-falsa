@@ -32,6 +32,12 @@ A moldura das fotos do SOCOFing é cortada antes dos ataques (`read_raw` em
     python src/train_classic.py --method baseline_pixel --scenario A --seed 0
     python src/train_classic.py --method lbp_svm --scenario B --held_out blur --seed 0
 
+Cada execução salva `results/metrics/<tag>.csv` e `results/timings/<tag>.csv`
+(dá para rodar várias em paralelo). Para juntar e resumir:
+
+    python src/collect_results.py      # -> results/metrics.csv, results/timings.csv
+    python src/summarize_B.py          # -> results/tables/B_*.csv (degradação B - A)
+
 ## Avaliação
     python src/evaluate.py scores.csv --method <nome> --scenario A --seed 0
     python src/evaluate.py scores.csv --method <nome> --scenario B --held_out blur --seed 0

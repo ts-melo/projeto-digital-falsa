@@ -1,0 +1,8 @@
+method,scenario,held_out,seed,target_bpcer,threshold,attack,apcer,bpcer,accuracy,f1,tn,fp,fn,tp
+lbp_svm,B,dilate,1,0.05,-0.8197155055121876,ALL,0.0,0.08222222222222222,0.9588888888888889,0.96051227321238,413.0,37.0,0.0,450.0
+lbp_svm,B,dilate,1,0.05,-0.8197155055121876,blur,0.0,,,,,,,
+lbp_svm,B,dilate,1,0.05,-0.8197155055121876,dilate,0.0,,,,,,,
+lbp_svm,B,dilate,1,0.05,-0.8197155055121876,elastic,0.0,,,,,,,
+lbp_svm,B,dilate,1,0.05,-0.8197155055121876,noise,0.0,,,,,,,
+lbp_svm,B,dilate,1,0.05,-0.8197155055121876,print,0.0,,,,,,,
+lbp_svm,B,dilate,1,0.05,-0.8197155055121876,WORST_CASE,0.0,,,,,,,

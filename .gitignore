@@ -4,3 +4,4 @@ results/*.log
 __pycache__/
 *.pt
 results/features/
+results/logs/

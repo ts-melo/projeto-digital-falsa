@@ -1,0 +1,2 @@
+method,scenario,held_out,seed,data,feature,n_jobs_extract,t_extract_s,t_search_s,t_train_final_s,best_params,auc_val
+baseline_pixel,B,elastic,0,processed_s0,pixel_stats,12,3.987,0.23667240000213496,0.044906499999342486,{'C': 100},0.9966481481481481
