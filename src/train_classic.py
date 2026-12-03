@@ -11,6 +11,9 @@ Assim, sementes diferentes = divisões de sujeitos e sorteios de ataque diferent
 Métodos disponíveis (ver METHODS):
     baseline_pixel  estatísticas de pixel + Regressão Logística (controle trivial)
     lbp_svm         LBP uniforme (grade 4x4, raios 1/2/3) + SVM RBF
+    hog_svm         HOG (células 16x16, blocos 2x2, 9 orientações) + SVM RBF
+    gabor_svm       energia de um banco de filtros de Gabor (4 escalas x 8 orientações) + SVM RBF
+    lbp_rf          mesmas features LBP + Random Forest (separa feature de classificador)
 
 Saídas:
     results/features/<pasta_dados>/<feature>.npy   cache de features (ordem do metadata.csv)
@@ -22,7 +25,8 @@ Saídas:
 Protocolo: StandardScaler, class_weight="balanced", busca de
 hiperparâmetros na validação (critério: AUC ROC na validação, independente de
 limiar), modelo final treinado só no treino (a validação também fixa o limiar),
-score = decision_function (alto = ataque).
+score = decision_function (alto = ataque); no Random Forest, que não tem
+decision_function, score = probabilidade de ataque (predict_proba).
 """
 import argparse
 import itertools
@@ -30,10 +34,12 @@ import os
 import time
 from pathlib import Path
 
+import cv2
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
-from skimage.feature import local_binary_pattern
+from skimage.feature import hog, local_binary_pattern
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import make_pipeline
@@ -78,7 +84,49 @@ def feat_lbp(img):
     return np.concatenate(feats)
 
 
-FEATURES = {"pixel_stats": feat_pixel_stats, "lbp": feat_lbp}
+def feat_hog(img):
+    """Histogramas de orientação do gradiente: células 16x16, blocos 2x2 (L2-Hys),
+    9 orientações. Em 128x128: 7*7 blocos * 4 células * 9 = 1764 dimensões."""
+    return hog(img, orientations=9, pixels_per_cell=(16, 16), cells_per_block=(2, 2),
+               block_norm="L2-Hys", feature_vector=True)
+
+
+# Banco de Gabor: comprimentos de onda (px) em torno do espaçamento das cristas
+# (~7-10 px nas imagens 128x128) e 8 orientações (0 a 157,5 graus).
+GABOR_LAMBDAS = [4, 6, 8, 12]
+GABOR_THETAS = [k * np.pi / 8 for k in range(8)]
+
+
+def _gabor_bank():
+    bank = []
+    for lam in GABOR_LAMBDAS:
+        sigma = 0.56 * lam  # largura de banda de ~1 oitava
+        ks = int(2 * np.ceil(3 * sigma) + 1)
+        for th in GABOR_THETAS:
+            # par em quadratura (fase 0 e pi/2) -> magnitude independe da fase
+            k_re = cv2.getGaborKernel((ks, ks), sigma, th, lam, 0.5, 0, ktype=cv2.CV_32F)
+            k_im = cv2.getGaborKernel((ks, ks), sigma, th, lam, 0.5, np.pi / 2, ktype=cv2.CV_32F)
+            bank.append((k_re - k_re.mean(), k_im))  # parte real sem componente DC
+    return bank
+
+
+GABOR_BANK = _gabor_bank()
+
+
+def feat_gabor(img):
+    """Média e desvio da magnitude da resposta a cada filtro: 32 filtros * 2 = 64."""
+    img = img.astype(np.float32)
+    feats = []
+    for k_re, k_im in GABOR_BANK:
+        re = cv2.filter2D(img, cv2.CV_32F, k_re, borderType=cv2.BORDER_REFLECT)
+        im = cv2.filter2D(img, cv2.CV_32F, k_im, borderType=cv2.BORDER_REFLECT)
+        mag = np.sqrt(re ** 2 + im ** 2)
+        feats += [mag.mean(), mag.std()]
+    return np.array(feats)
+
+
+FEATURES = {"pixel_stats": feat_pixel_stats, "lbp": feat_lbp,
+            "hog": feat_hog, "gabor": feat_gabor}
 
 
 N_JOBS = os.cpu_count()
@@ -124,12 +172,32 @@ def make_svm_rbf(seed, C, gamma):
         kernel="rbf", C=C, gamma=gamma, class_weight="balanced", random_state=seed))
 
 
+def make_rf(seed, max_features, min_samples_leaf):
+    # árvores não precisam de padronização; mantida só por uniformidade (não altera o RF)
+    return make_pipeline(StandardScaler(), RandomForestClassifier(
+        n_estimators=500, max_features=max_features, min_samples_leaf=min_samples_leaf,
+        class_weight="balanced", n_jobs=N_JOBS, random_state=seed))
+
+
+def score_of(clf, X):
+    """Score contínuo, alto = ataque."""
+    if hasattr(clf, "decision_function"):
+        return clf.decision_function(X)
+    return clf.predict_proba(X)[:, 1]
+
+
+SVM_GRID = {"C": [0.1, 1, 10, 100], "gamma_mult": [0.1, 1, 10]}
+
 METHODS = {
     "baseline_pixel": dict(feature="pixel_stats", model=make_logreg,
                            grid={"C": [0.001, 0.01, 0.1, 1, 10, 100]}),
     # gamma relativo a 1/n_features (features padronizadas => equivale a 'scale')
     "lbp_svm": dict(feature="lbp", model=make_svm_rbf,
-                    grid={"C": [0.1, 1, 10, 100], "gamma_mult": [0.1, 1, 10]}),
+                    grid=SVM_GRID),
+    "hog_svm": dict(feature="hog", model=make_svm_rbf, grid=SVM_GRID),
+    "gabor_svm": dict(feature="gabor", model=make_svm_rbf, grid=SVM_GRID),
+    "lbp_rf": dict(feature="lbp", model=make_rf,
+                   grid={"max_features": ["sqrt", 0.1], "min_samples_leaf": [1, 5]}),
 }
 
 
@@ -146,7 +214,7 @@ def grid_search(cfg, Xtr, ytr, Xva, yva, seed):
     for values in itertools.product(*(cfg["grid"][k] for k in keys)):
         params = dict(zip(keys, values))
         clf = cfg["model"](seed, **resolve_params(params, Xtr.shape[1])).fit(Xtr, ytr)
-        auc = roc_auc_score(yva, clf.decision_function(Xva))
+        auc = roc_auc_score(yva, score_of(clf, Xva))
         print(f"  {params}  AUC_val={auc:.5f}")
         if best is None or auc > best[1]:
             best = (params, auc, clf)
@@ -201,7 +269,7 @@ def main(a):
     out = []
     for m, X in [(mva_full, Xva_full), (mte, Xte)]:
         d = m[["path", "split", "label", "attack"]].copy()
-        d["score"] = clf.decision_function(X)
+        d["score"] = score_of(clf, X)
         out.append(d)
     scores = pd.concat(out, ignore_index=True)
 
