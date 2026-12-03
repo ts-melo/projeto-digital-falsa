@@ -4,12 +4,16 @@ Uso:
     python src/train_classic.py --method baseline_pixel --scenario A --seed 0
     python src/train_classic.py --method lbp_svm --scenario B --held_out blur --seed 0
 
+A semente escolhe também a pasta de dados: data/processed_s<seed>, gerada com
+    python src/prepare_data.py --socofing data/raw/SOCOFing/Real --out data/processed_s<seed> --seed <seed>
+Assim, sementes diferentes = divisões de sujeitos e sorteios de ataque diferentes.
+
 Métodos disponíveis (ver METHODS):
     baseline_pixel  estatísticas de pixel + Regressão Logística (controle trivial)
     lbp_svm         LBP uniforme (grade 4x4, raios 1/2/3) + SVM RBF
 
 Saídas:
-    results/features/<feature>.npy        cache de features (ordem do metadata.csv)
+    results/features/<pasta_dados>/<feature>.npy   cache de features (ordem do metadata.csv)
     results/scores/<method>_<scenario>_<held_out>_<seed>.csv   (val e test)
     results/metrics.csv                   (via evaluate.py; linhas antigas da mesma
                                            execução são substituídas)
@@ -22,11 +26,13 @@ score = decision_function (alto = ataque).
 """
 import argparse
 import itertools
+import os
 import time
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from joblib import Parallel, delayed
 from skimage.feature import local_binary_pattern
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
@@ -75,9 +81,17 @@ def feat_lbp(img):
 FEATURES = {"pixel_stats": feat_pixel_stats, "lbp": feat_lbp}
 
 
+N_JOBS = os.cpu_count()
+
+
+def _extract(fn, processed_dir, rel_path):
+    return fn(load_image(processed_dir, rel_path))
+
+
 def load_features(name, meta, processed_dir):
     """Extrai (ou lê do cache) a matriz de features na ordem de meta['path']."""
-    cache_dir = RESULTS / "features"
+    # um cache por pasta de dados (os nomes dos arquivos se repetem entre sementes)
+    cache_dir = RESULTS / "features" / Path(processed_dir).name
     cache_dir.mkdir(parents=True, exist_ok=True)
     f_npy, f_paths = cache_dir / f"{name}.npy", cache_dir / f"{name}_paths.csv"
     if f_npy.exists() and f_paths.exists():
@@ -88,7 +102,9 @@ def load_features(name, meta, processed_dir):
         print(f"[aviso] cache de '{name}' não bate com metadata.csv; recalculando.")
     fn = FEATURES[name]
     t0 = time.perf_counter()
-    X = np.stack([fn(load_image(processed_dir, p)) for p in meta["path"]])
+    # paralelo em todos os núcleos: o tempo registrado é de relógio com N_JOBS processos
+    X = np.stack(Parallel(n_jobs=N_JOBS, batch_size=64)(
+        delayed(_extract)(fn, processed_dir, p) for p in meta["path"]))
     t_extract = time.perf_counter() - t0
     np.save(f_npy, X)
     meta[["path"]].to_csv(f_paths, index=False)
@@ -201,7 +217,8 @@ def main(a):
     print(res[["attack", "apcer", "bpcer", "accuracy", "f1"]].to_string(index=False))
 
     timing = pd.DataFrame([dict(method=a.method, scenario=a.scenario, held_out=held,
-                                seed=a.seed, feature=cfg["feature"],
+                                seed=a.seed, data=Path(a.data).name,
+                                feature=cfg["feature"], n_jobs_extract=N_JOBS,
                                 t_extract_s=t_extract, t_search_s=t_search,
                                 t_train_final_s=t_train, best_params=str(params),
                                 auc_val=auc_val)])
@@ -214,5 +231,9 @@ if __name__ == "__main__":
     ap.add_argument("--scenario", choices=["A", "B"], default="A")
     ap.add_argument("--held_out", default=None)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--data", default=str(ROOT / "data" / "processed"))
-    main(ap.parse_args())
+    ap.add_argument("--data", default=None,
+                    help="pasta de dados; padrão: data/processed_s<seed>")
+    a = ap.parse_args()
+    if a.data is None:
+        a.data = str(ROOT / "data" / f"processed_s{a.seed}")
+    main(a)

@@ -1,5 +1,6 @@
 data/raw/
-data/processed/
+data/processed*/
+results/*.log
 __pycache__/
 *.pt
 results/features/

@@ -10,9 +10,21 @@ reservado só para o teste (B).
 ## Dados
 Baixe o SOCOFing e coloque a pasta `Real/` em `data/raw/SOCOFing/Real`.
 
-    python src/prepare_data.py --socofing data/raw/SOCOFing/Real --out data/processed --seed 0
+Gere uma versão dos dados por semente (0, 1 e 2). Cada semente muda a divisão
+de sujeitos em treino/validação/teste e o sorteio dos ataques:
+
+    python src/prepare_data.py --socofing data/raw/SOCOFing/Real --out data/processed_s0 --seed 0
+    python src/prepare_data.py --socofing data/raw/SOCOFing/Real --out data/processed_s1 --seed 1
+    python src/prepare_data.py --socofing data/raw/SOCOFing/Real --out data/processed_s2 --seed 2
+
+Os scripts de treino usam automaticamente `data/processed_s<seed>`.
 
 **Os ataques são transformações de imagem (sintéticas), não ataques físicos.**
+
+## Métodos clássicos
+
+    python src/train_classic.py --method baseline_pixel --scenario A --seed 0
+    python src/train_classic.py --method lbp_svm --scenario B --held_out blur --seed 0
 
 ## Avaliação
     python src/evaluate.py scores.csv --method <nome> --scenario A --seed 0
