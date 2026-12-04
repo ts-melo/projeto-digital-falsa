@@ -12,8 +12,11 @@ Valores em %, média ± desvio padrão entre sementes. Limiar fixado na validaç
 | LBP + RF | clássico | 3 | 0,2 ± 0,2 | 4,7 ± 3,2 | 97,5 ± 1,5 | 97,6 ± 1,4 | 0,7 ± 0,6 | 100 |
 | HOG + SVM | clássico | 3 | 1,0 ± 0,1 | 6,1 ± 0,5 | 96,4 ± 0,2 | 96,5 ± 0,2 | 4,1 ± 0,6 | 207 |
 | Gabor + SVM | clássico | 3 | 2,4 ± 1,4 | 6,0 ± 2,6 | 95,8 ± 0,6 | 95,9 ± 0,5 | 6,3 ± 4,5 | 54 |
+| ResNet18 | deep | 3 | 0,1 ± 0,1 | 5,2 ± 0,5 | 97,3 ± 0,2 | 97,4 ± 0,2 | 0,7 ± 0,6 | 55 |
+| EfficientNet-B0 | deep | 3 | 0,1 ± 0,1 | 6,0 ± 1,4 | 97,0 ± 0,7 | 97,1 ± 0,7 | 0,4 ± 0,6 | 62 |
+| MobileNetV3-Small | deep | 3 | 0,1 ± 0,3 | 5,9 ± 2,5 | 97,0 ± 1,2 | 97,1 ± 1,1 | 0,7 ± 1,3 | 35 |
 
-Pior caso = maior APCER entre os 5 ataques (ISO/IEC 30107-3). Tempo de treino = extração de features + busca de hiperparâmetros + treino final (média das sementes; medido com outras rodadas em paralelo, então é só indicativo).
+Pior caso = maior APCER entre os 5 ataques (ISO/IEC 30107-3). Tempo de treino (média das sementes): clássicos = extração de features + busca de hiperparâmetros + treino final, no processador e com outras rodadas em paralelo; CNNs = leitura das imagens + ajuste fino com escolha da época, na placa de vídeo, uma rodada por vez. Os ambientes diferem: os tempos são só indicativos.
 
 ## Tabela 2 - Cenário A: APCER por tipo de ataque
 
@@ -24,16 +27,22 @@ Pior caso = maior APCER entre os 5 ataques (ISO/IEC 30107-3). Tempo de treino = 
 | LBP + RF | 0,0 ± 0,0 | 0,0 ± 0,0 | 0,4 ± 0,6 | 0,4 ± 0,6 | 0,4 ± 0,6 |
 | HOG + SVM | 0,0 ± 0,0 | 0,0 ± 0,0 | 1,1 ± 0,0 | 0,0 ± 0,0 | 4,1 ± 0,6 |
 | Gabor + SVM | 0,0 ± 0,0 | 4,8 ± 2,3 | 0,7 ± 1,3 | 0,4 ± 0,6 | 5,9 ± 4,6 |
+| ResNet18 | 0,0 ± 0,0 | 0,0 ± 0,0 | 0,7 ± 0,6 | 0,0 ± 0,0 | 0,0 ± 0,0 |
+| EfficientNet-B0 | 0,0 ± 0,0 | 0,0 ± 0,0 | 0,4 ± 0,6 | 0,0 ± 0,0 | 0,0 ± 0,0 |
+| MobileNetV3-Small | 0,0 ± 0,0 | 0,0 ± 0,0 | 0,7 ± 1,3 | 0,0 ± 0,0 | 0,0 ± 0,0 |
 
 ## Tabela 3 - Cenário B (leave-one-attack-out): resumo
 
-| método | APCER (teste todo) | BPCER | pior caso | APCER no reservado (média dos 5) | degradação média (p,p,) |
+| método | APCER (teste todo) | BPCER | pior caso | APCER no reservado (média dos 5) | degradação média (p.p.) |
 |---|---|---|---|---|---|
 | Baseline (pixel) | 4,7 ± 2,1 | 5,4 ± 2,0 | 18,7 ± 12,0 | 16,6 ± 3,6 | 14,1 ± 4,2 |
 | LBP + SVM | 1,9 ± 3,7 | 5,8 ± 2,2 | 9,2 ± 18,7 | 9,0 ± 3,8 | 9,0 ± 3,7 |
 | LBP + RF | 4,3 ± 5,8 | 4,5 ± 2,2 | 20,8 ± 28,6 | 20,7 ± 11,3 | 20,4 ± 11,1 |
 | HOG + SVM | 3,9 ± 4,5 | 6,2 ± 1,3 | 17,4 ± 22,6 | 15,0 ± 4,7 | 13,9 ± 4,8 |
 | Gabor + SVM | 9,3 ± 6,7 | 6,5 ± 2,0 | 41,0 ± 34,4 | 39,1 ± 4,6 | 36,7 ± 3,7 |
+| ResNet18 | 1,5 ± 3,1 | 5,3 ± 1,4 | 7,3 ± 15,3 | 7,1 ± 5,2 | 7,0 ± 5,1 |
+| EfficientNet-B0 | 1,5 ± 2,5 | 5,4 ± 1,4 | 7,6 ± 12,4 | 7,3 ± 4,6 | 7,3 ± 4,6 |
+| MobileNetV3-Small | 3,6 ± 4,1 | 6,6 ± 2,3 | 17,3 ± 20,3 | 17,0 ± 8,9 | 16,8 ± 9,0 |
 
 Cada linha resume 5 rodadas (uma por ataque reservado) x sementes. Degradação = APCER no ataque quando reservado (B) - APCER no mesmo ataque quando visto (A), em pontos percentuais.
 
@@ -46,6 +55,9 @@ Cada linha resume 5 rodadas (uma por ataque reservado) x sementes. Degradação 
 | LBP + RF | 0,0 ± 0,0 | 49,6 ± 41,0 | 5,9 ± 6,1 | 0,4 ± 0,6 | 47,4 ± 12,3 |
 | HOG + SVM | 0,0 ± 0,0 | 0,4 ± 0,6 | 38,5 ± 39,5 | 1,9 ± 3,2 | 34,1 ± 14,8 |
 | Gabor + SVM | 0,0 ± 0,0 | 80,7 ± 11,3 | 40,4 ± 11,8 | 0,4 ± 0,6 | 74,1 ± 7,1 |
+| ResNet18 | 0,0 ± 0,0 | 20,4 ± 31,5 | 4,4 ± 7,7 | 0,0 ± 0,0 | 10,7 ± 13,0 |
+| EfficientNet-B0 | 0,0 ± 0,0 | 15,9 ± 20,4 | 3,0 ± 2,8 | 0,0 ± 0,0 | 17,8 ± 14,4 |
+| MobileNetV3-Small | 0,0 ± 0,0 | 40,0 ± 17,6 | 20,0 ± 29,8 | 0,4 ± 0,6 | 24,4 ± 1,9 |
 
 Coluna = ataque que ficou fora do treino e da validação.
 
@@ -58,6 +70,9 @@ Coluna = ataque que ficou fora do treino e da validação.
 | LBP + RF | 0,0 ± 0,0 | 49,6 ± 41,0 | 5,6 ± 5,6 | 0,0 ± 0,0 | 47,0 ± 11,8 |
 | HOG + SVM | 0,0 ± 0,0 | 0,4 ± 0,6 | 37,4 ± 39,5 | 1,9 ± 3,2 | 30,0 ± 14,2 |
 | Gabor + SVM | 0,0 ± 0,0 | 75,9 ± 11,9 | 39,6 ± 11,7 | 0,0 ± 0,0 | 68,1 ± 2,6 |
+| ResNet18 | 0,0 ± 0,0 | 20,4 ± 31,5 | 3,7 ± 7,4 | 0,0 ± 0,0 | 10,7 ± 13,0 |
+| EfficientNet-B0 | 0,0 ± 0,0 | 15,9 ± 20,4 | 2,6 ± 2,3 | 0,0 ± 0,0 | 17,8 ± 14,4 |
+| MobileNetV3-Small | 0,0 ± 0,0 | 40,0 ± 17,6 | 19,3 ± 30,5 | 0,4 ± 0,6 | 24,4 ± 1,9 |
 
 ## Tabela 6 - E3, matriz de generalização: treina com UM ataque, testa em todos
 
@@ -80,5 +95,8 @@ Fora da diagonal = média dos 20 pares (ataque de treino != ataque de teste).
 | LBP + RF | 37,9 ± 4,5 | 15,8 ± 2,7 | 0,2 ± 0,2 | 0,1 ± 0,1 |
 | HOG + SVM | 67,0 ± 1,3 | 34,6 ± 0,6 | 1,4 ± 0,6 | 0,2 ± 0,2 |
 | Gabor + SVM | 70,8 ± 4,8 | 41,1 ± 5,0 | 3,0 ± 1,6 | 0,7 ± 0,6 |
+| ResNet18 | 39,0 ± 3,0 | 8,8 ± 4,9 | 0,1 ± 0,1 | 0,0 ± 0,0 |
+| EfficientNet-B0 | 36,5 ± 2,8 | 15,8 ± 2,4 | 0,1 ± 0,1 | 0,0 ± 0,0 |
+| MobileNetV3-Small | 33,0 ± 6,7 | 10,9 ± 5,7 | 0,1 ± 0,3 | 0,0 ± 0,0 |
 
 Modelo e limiar do cenário A; x1 = intensidade usada no treino.

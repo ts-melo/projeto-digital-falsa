@@ -27,6 +27,7 @@ Saída em results/final/:
 Convenções: valores em %, média ± desvio padrão entre sementes (quando há mais
 de uma). Nas tabelas .md os decimais usam vírgula; nos .csv, ponto.
 """
+import re
 import shutil
 from pathlib import Path
 
@@ -120,7 +121,8 @@ class Tabelas:
         d = df.copy()
         d.index = [nome(i) if isinstance(i, str) else i for i in d.index]
         d = d.astype(str).replace({"<NA>": "-", "nan": "-"}).apply(lambda c: c.str.replace(".", ",", regex=False))
-        cab = [d.index.name or "método"] + [str(c).replace(".", ",") for c in d.columns]
+        # vírgula decimal só entre dígitos (não estraga "p.p.")
+        cab = [d.index.name or "método"] + [re.sub(r"(\d)\.(\d)", r"\1,\2", str(c)) for c in d.columns]
         linhas = ["| " + " | ".join(cab) + " |", "|" + "---|" * len(cab)]
         linhas += ["| " + " | ".join([str(i)] + list(r)) + " |" for i, r in d.iterrows()]
         self.md += [f"\n## {titulo}\n", *linhas]
@@ -156,9 +158,11 @@ def tabelas(m, t, T):
     }).reindex(metodos)
     tab1.index.name = "método"
     T.add("tabela1_cenarioA.csv", "Tabela 1 - Cenário A (ataques conhecidos): desempenho geral", tab1,
-          "Pior caso = maior APCER entre os 5 ataques (ISO/IEC 30107-3). Tempo de treino = "
-          "extração de features + busca de hiperparâmetros + treino final (média das sementes; "
-          "medido com outras rodadas em paralelo, então é só indicativo).")
+          "Pior caso = maior APCER entre os 5 ataques (ISO/IEC 30107-3). Tempo de treino "
+          "(média das sementes): clássicos = extração de features + busca de hiperparâmetros + "
+          "treino final, no processador e com outras rodadas em paralelo; CNNs = leitura das "
+          "imagens + ajuste fino com escolha da época, na placa de vídeo, uma rodada por vez. "
+          "Os ambientes diferem: os tempos são só indicativos.")
 
     # Tabela 2 (E1): APCER por ataque no A
     pa = a[a["attack"].isin(ATTACKS)].assign(apcer=lambda d: d["apcer"] * 100)
@@ -447,8 +451,6 @@ def fig_custo(m, t, d):
     for met in metodos:
         cor, mk = estilo(met, metodos)
         ax.plot(custo[met], desemp[met], marker=mk, ms=11, color=cor, mec="white", mew=1.5, ls="none")
-        ax.annotate(nome(met), (custo[met], desemp[met]), xytext=(9, 0), textcoords="offset points",
-                    va="center", fontsize=9, color=TEXTO)
     ax.set_xscale("log")
     ticks = [t for t in [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000]
              if custo.min() / 2 <= t <= custo.max() * 2]
@@ -456,13 +458,34 @@ def fig_custo(m, t, d):
     ax.minorticks_off()
     ax.margins(x=0.18)
     ax.set_xlabel("tempo de treino no cenário A (s, escala log): features + busca + treino final\n"
-                  "(medido com outras rodadas em paralelo: valores indicativos)")
+                  "(clássicos no processador, em paralelo; CNNs na placa de vídeo: valores indicativos)")
     ax.set_ylabel("APCER (%) no ataque reservado (B)")
     ax.set_ylim(bottom=0)
     limpa_eixos(ax)
     ax.grid(axis="x", color=GRADE, lw=0.8)
     ax.set_title("Figura 6 - Custo x generalização\n"
                  "mais embaixo = generaliza melhor; mais à esquerda = mais barato", fontsize=10.5)
+    # rótulos diretos: cada um tenta posições ao redor do ponto até não colidir
+    fig.canvas.draw()
+    from matplotlib.transforms import Bbox
+    r = 8 * fig.dpi / 72  # meia largura de um marcador, em pixels
+    ocupados = [Bbox.from_extents(x - r, y - r, x + r, y + r) for x, y in
+                (ax.transData.transform((custo[mt], desemp[mt])) for mt in metodos)]
+    tentativas = [(9, 0, "left"), (9, 11, "left"), (9, -11, "left"), (-9, 0, "right"),
+                  (-9, 11, "right"), (-9, -11, "right"), (9, 22, "left"), (9, -22, "left")]
+    for met in sorted(metodos, key=lambda x: desemp[x]):
+        for dx, dy, ha in tentativas:
+            txt = ax.annotate(nome(met), (custo[met], desemp[met]), xytext=(dx, dy),
+                              textcoords="offset points", va="center", ha=ha, fontsize=9, color=TEXTO)
+            bb = txt.get_window_extent(fig.canvas.get_renderer()).expanded(1.05, 1.15)
+            proprio = ocupados[metodos.index(met)]  # o rótulo encosta no próprio ponto
+            if not any(bb.overlaps(o) for o in ocupados if o is not proprio):
+                ocupados.append(bb)
+                break
+            txt.remove()
+        else:
+            ax.annotate(nome(met), (custo[met], desemp[met]), xytext=(9, 0),
+                        textcoords="offset points", va="center", fontsize=9, color=TEXTO)
     fig.savefig(OUT / "figura6_custo.png", dpi=150)
     plt.close(fig)
 

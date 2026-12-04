@@ -1,0 +1,8 @@
+method,scenario,held_out,seed,target_bpcer,threshold,attack,apcer,bpcer,accuracy,f1,tn,fp,fn,tp
+resnet18,B,elastic,0,0.05,-5.956445693969727,ALL,0.05555555555555555,0.04666666666666667,0.9488888888888889,0.9486607142857143,429.0,21.0,25.0,425.0
+resnet18,B,elastic,0,0.05,-5.956445693969727,blur,0.0,,,,,,,
+resnet18,B,elastic,0,0.05,-5.956445693969727,dilate,0.022222222222222223,,,,,,,
+resnet18,B,elastic,0,0.05,-5.956445693969727,elastic,0.25555555555555554,,,,,,,
+resnet18,B,elastic,0,0.05,-5.956445693969727,noise,0.0,,,,,,,
+resnet18,B,elastic,0,0.05,-5.956445693969727,print,0.0,,,,,,,
+resnet18,B,elastic,0,0.05,-5.956445693969727,WORST_CASE,0.25555555555555554,,,,,,,
