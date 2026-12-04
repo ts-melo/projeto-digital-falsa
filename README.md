@@ -69,6 +69,15 @@ Severidade (E4) para os clássicos: rodar o cenário A com `--severity`
 
     python src/train_classic.py --method lbp_svm --scenario A --seed 0 --severity
 
+## Deep learning (CNNs)
+
+    python src/train_cnn.py --method resnet18 --scenario A --seed 0 --severity
+    python src/train_cnn.py --method resnet18 --scenario B --held_out blur --seed 0
+
+Mesmos cenários, saídas e avaliação dos clássicos. Usa a placa de vídeo se o
+PyTorch tiver suporte a CUDA (`torch.cuda.is_available()`); `--cpu` força o
+processador. Os pesos do melhor modelo ficam em `results/models/<tag>.pt`.
+
 ## Tabelas e figuras finais (relatório)
 
     python src/collect_results.py && python src/make_figures.py
