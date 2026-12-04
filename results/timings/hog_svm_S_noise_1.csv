@@ -1,0 +1,2 @@
+method,scenario,held_out,seed,data,feature,n_jobs_extract,t_extract_s,t_search_s,t_train_final_s,best_params,auc_val
+hog_svm,S,noise,1,processed_s1,hog,12,5.339,87.78674110000429,4.552073400001973,"{'C': 0.1, 'gamma_mult': 0.1}",1.0

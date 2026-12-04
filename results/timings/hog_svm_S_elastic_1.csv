@@ -1,0 +1,2 @@
+method,scenario,held_out,seed,data,feature,n_jobs_extract,t_extract_s,t_search_s,t_train_final_s,best_params,auc_val
+hog_svm,S,elastic,1,processed_s1,hog,12,5.339,137.4277801999997,3.6454549000045517,"{'C': 10, 'gamma_mult': 0.1}",0.9918518518518518

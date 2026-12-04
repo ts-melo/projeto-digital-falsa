@@ -3,6 +3,12 @@
 Uso:
     python src/train_classic.py --method baseline_pixel --scenario A --seed 0
     python src/train_classic.py --method lbp_svm --scenario B --held_out blur --seed 0
+    python src/train_classic.py --method lbp_svm --scenario S --held_out blur --seed 0
+
+Cenários: A = todos os ataques no treino; B = --held_out fica fora do treino e
+da validação; S = treina SÓ com o ataque --held_out (+ legítimas) e testa em
+todos (matriz de generalização 5x5, E3). Nos arquivos, a coluna/trecho
+"held_out" guarda esse ataque.
 
 A semente escolhe também a pasta de dados: data/processed_s<seed>, gerada com
     python src/prepare_data.py --socofing data/raw/SOCOFing/Real --out data/processed_s<seed> --seed <seed>
@@ -218,6 +224,7 @@ def grid_search(cfg, Xtr, ytr, Xva, yva, seed):
         clf = cfg["model"](seed, **resolve_params(params, Xtr.shape[1])).fit(Xtr, ytr)
         auc = roc_auc_score(yva, score_of(clf, Xva))
         print(f"  {params}  AUC_val={auc:.5f}")
+        # empate: fica o primeiro da grade (C e gamma menores = mais regularizado)
         if best is None or auc > best[1]:
             best = (params, auc, clf)
     return best
@@ -233,9 +240,9 @@ def save_run(df, kind, tag):
 
 def main(a):
     np.random.seed(a.seed)
-    if a.scenario == "B" and a.held_out not in ("blur", "noise", "dilate", "print", "elastic"):
-        raise SystemExit("cenário B exige --held_out <ataque>")
-    held = a.held_out if a.scenario == "B" else "none"
+    if a.scenario in ("B", "S") and a.held_out not in ("blur", "noise", "dilate", "print", "elastic"):
+        raise SystemExit(f"cenário {a.scenario} exige --held_out <ataque>")
+    held = a.held_out if a.scenario in ("B", "S") else "none"
     cfg = METHODS[a.method]
 
     meta = load_meta(a.data)
@@ -277,7 +284,7 @@ def main(a):
     scores.to_csv(sc_path, index=False)
 
     res = ev.evaluate(scores, a.method, a.scenario, a.seed,
-                      a.held_out if a.scenario == "B" else None)
+                      a.held_out if a.scenario in ("B", "S") else None)
     res["held_out"] = held
     save_run(res, "metrics", tag)
     print(res[["attack", "apcer", "bpcer", "accuracy", "f1"]].to_string(index=False))
@@ -294,7 +301,7 @@ def main(a):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--method", choices=list(METHODS), required=True)
-    ap.add_argument("--scenario", choices=["A", "B"], default="A")
+    ap.add_argument("--scenario", choices=["A", "B", "S"], default="A")
     ap.add_argument("--held_out", default=None)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--data", default=None,

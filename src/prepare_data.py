@@ -144,11 +144,15 @@ def load_meta(processed_dir):
 
 
 def get_split(meta, split, scenario="A", held_out=None):
-    """Cenário A: tudo. Cenário B: remove o ataque reservado de train e val;
-    ele só aparece no teste."""
+    """Cenário A: tudo.
+    Cenário B: remove o ataque `held_out` de train e val; ele só aparece no teste.
+    Cenário S (matriz de generalização, E3): train e val ficam só com legítimas
+    + o ataque `held_out` (aqui, o ÚNICO ataque de treino); o teste tem todos."""
     m = meta[meta["split"] == split]
     if scenario == "B" and split in ("train", "val"):
         m = m[m["attack"] != held_out]
+    if scenario == "S" and split in ("train", "val"):
+        m = m[m["attack"].isin(["live", held_out])]
     return m.reset_index(drop=True)
 
 

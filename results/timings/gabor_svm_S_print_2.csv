@@ -1,0 +1,2 @@
+method,scenario,held_out,seed,data,feature,n_jobs_extract,t_extract_s,t_search_s,t_train_final_s,best_params,auc_val
+gabor_svm,S,print,2,processed_s2,gabor,12,24.375,1.9203717000054894,0.03899529999762308,"{'C': 100, 'gamma_mult': 0.1}",0.9998271604938271

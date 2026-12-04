@@ -1,0 +1,8 @@
+method,scenario,held_out,seed,target_bpcer,threshold,attack,apcer,bpcer,accuracy,f1,tn,fp,fn,tp
+gabor_svm,S,print,2,0.05,-1.045374551723805,ALL,0.56,0.042222222222222223,0.6988888888888889,0.5937031484257871,431.0,19.0,252.0,198.0
+gabor_svm,S,print,2,0.05,-1.045374551723805,blur,0.7777777777777778,,,,,,,
+gabor_svm,S,print,2,0.05,-1.045374551723805,dilate,0.9111111111111111,,,,,,,
+gabor_svm,S,print,2,0.05,-1.045374551723805,elastic,0.7111111111111111,,,,,,,
+gabor_svm,S,print,2,0.05,-1.045374551723805,noise,0.4,,,,,,,
+gabor_svm,S,print,2,0.05,-1.045374551723805,print,0.0,,,,,,,
+gabor_svm,S,print,2,0.05,-1.045374551723805,WORST_CASE,0.9111111111111111,,,,,,,

@@ -1,0 +1,6 @@
+method,sementes,diagonal,fora_diagonal,fora_diagonal_std
+lbp_svm,3,0.07,37.91,3.45
+lbp_rf,3,0.0,34.96,3.87
+hog_svm,3,1.19,39.54,2.38
+gabor_svm,3,0.67,51.91,7.95
+baseline_pixel,3,0.44,39.8,2.97

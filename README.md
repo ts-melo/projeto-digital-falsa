@@ -37,6 +37,7 @@ Cada execução salva `results/metrics/<tag>.csv` e `results/timings/<tag>.csv`
 
     python src/collect_results.py      # -> results/metrics.csv, results/timings.csv
     python src/summarize_B.py          # -> results/tables/B_*.csv (degradação B - A)
+    python src/summarize_S.py          # -> matriz 5x5 (E3): tabelas e results/figures/S_matriz_generalizacao.png
 
 ## Avaliação
     python src/evaluate.py scores.csv --method <nome> --scenario A --seed 0

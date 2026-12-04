@@ -42,6 +42,8 @@ def evaluate(scores_df, method, scenario, seed, held_out=None, target=0.05):
     test = scores_df[scores_df["split"] == "test"]
     if scenario == "B":  # limiar só com ataques vistos
         val = val[val["attack"] != held_out]
+    if scenario == "S":  # treino com um único ataque (held_out = ataque de treino)
+        val = val[val["attack"].isin(["live", held_out])]
     thr = threshold_at_bpcer(val.loc[val["label"] == 0, "score"].values, target)
 
     y, s = test["label"].values, test["score"].values
@@ -70,7 +72,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("scores")
     ap.add_argument("--method", required=True)
-    ap.add_argument("--scenario", choices=["A", "B"], required=True)
+    ap.add_argument("--scenario", choices=["A", "B", "S"], required=True)
     ap.add_argument("--held_out", default=None)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--target_bpcer", type=float, default=0.05)

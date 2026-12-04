@@ -1,0 +1,2 @@
+method,scenario,held_out,seed,data,feature,n_jobs_extract,t_extract_s,t_search_s,t_train_final_s,best_params,auc_val
+lbp_rf,S,elastic,1,processed_s1,lbp,12,38.371,21.513307599991094,6.364795599991339,"{'max_features': 0.1, 'min_samples_leaf': 1}",0.9998395061728396

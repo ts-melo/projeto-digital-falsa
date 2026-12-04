@@ -1,0 +1,6 @@
+held_out,blur,noise,dilate,print,elastic
+blur,0.0,26.7,13.7,2.2,33.0
+noise,67.8,0.0,81.9,0.4,79.6
+dilate,32.6,70.7,0.4,59.6,94.8
+print,44.1,0.0,43.0,0.0,75.2
+elastic,0.4,1.1,49.3,14.8,5.6
