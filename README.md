@@ -42,6 +42,18 @@ A moldura das fotos do SOCOFing é cortada antes dos ataques (`read_raw` em
 
 ## Métodos clássicos
 
+### Tudo de uma vez
+
+    python src/run_all.py              # dados que faltarem + E1 (A), E2 (B), E3 (S), E4 (severidade) + resumos
+    python src/run_all.py --dry_run    # só mostra o que faria
+    python src/run_all.py --steps A SEV --methods lbp_svm --seeds 0 --jobs 4
+
+Rodadas que já têm `results/metrics/<tag>.csv` são puladas (dá para interromper
+e continuar); `--force` refaz. Logs em `results/logs/<tag>.log`. Do zero, as
+225 rodadas levam por volta de 1 hora num notebook de 8 núcleos.
+
+### Uma rodada por vez
+
     python src/train_classic.py --method baseline_pixel --scenario A --seed 0
     python src/train_classic.py --method lbp_svm --scenario B --held_out blur --seed 0
 
