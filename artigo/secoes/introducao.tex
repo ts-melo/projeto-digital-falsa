@@ -1,13 +1,70 @@
-% A ESCREVER. Roteiro:
-% - Sistemas biométricos de digitais e ataques de apresentação (dedos falsos,
-%   impressões, réplicas); PAD como contramedida \cite{marasco2014survey}.
-% - Problema central: generalização para tipos de ataque não vistos no
-%   treinamento (motivação das competições LivDet \cite{casula2021livdet}).
-% - Pergunta de pesquisa: quais métodos distinguem melhor digitais legítimas de
-%   falsas e qual se degrada menos diante de ataques não vistos?
-% - Contribuições: (i) comparação de 8 métodos sob o mesmo protocolo e as
-%   mesmas divisões; (ii) leave-one-attack-out, matriz de generalização e curva
-%   de severidade; (iii) controles (baseline trivial, borda da imagem).
-% - Limitação anunciada desde já: ataques sintéticos, não físicos.
-% - Organização do texto.
-\textit{[A escrever.]}
+% Introdução. Citações restritas às referências conferidas em referencias.bib.
+
+O reconhecimento por impressão digital está entre as modalidades biométricas
+mais difundidas, presente em controle de acesso, celulares e sistemas de
+identificação civil. Por ser uma característica exposta, a digital pode ser
+copiada e apresentada ao sensor por meio de um artefato, como um molde de
+silicone, gelatina ou massa de modelar, ou uma impressão em papel ou
+transparência. Esse tipo de ameaça é chamado de \emph{ataque de
+apresentação}, e os métodos que tentam reconhecê-lo formam a área de
+\emph{detecção de ataques de apresentação} (PAD, do inglês
+\textit{presentation attack detection}), também conhecida como detecção de
+vivacidade (\textit{liveness detection})
+\cite{marasco2014survey,iso30107}. Do ponto de vista forense, a questão é
+decidir se uma amostra apresentada ao sistema veio de um dedo genuíno ou de
+uma falsificação.
+
+Abordagens baseadas apenas em software, que analisam a própria imagem
+capturada pelo sensor, são atraentes por não exigirem hardware adicional
+\cite{marasco2014survey}. Duas famílias dominam essa linha: descritores
+manuais de textura combinados com classificadores tradicionais, como os
+padrões binários locais (LBP) \cite{ojala2002lbp}, e redes neurais
+convolucionais (CNNs), frequentemente pré-treinadas em imagens naturais e
+ajustadas para a tarefa \cite{nogueira2016cnn}. Um desafio recorrente,
+destacado pelas sucessivas edições da competição LivDet, é a
+\emph{generalização}: detectores treinados com certos materiais de
+falsificação tendem a errar mais diante de materiais não vistos no
+treinamento \cite{casula2021livdet,micheletto2022livdet}. Em um cenário
+real, não há como prever todos os tipos de ataque que um adversário pode
+usar; por isso, a taxa de acerto em ataques conhecidos diz pouco sobre a
+robustez de um detector.
+
+Este trabalho realiza uma avaliação comparativa de múltiplos métodos de PAD
+em digitais, guiada pela pergunta: \emph{quais métodos distinguem melhor
+digitais legítimas de falsas e qual deles se degrada menos diante de tipos
+de ataque não vistos no treinamento?} Comparamos um \textit{baseline}
+trivial baseado em estatísticas de pixel, quatro métodos clássicos (LBP com
+SVM, LBP com Random Forest, HOG com SVM e um banco de filtros de Gabor com
+SVM) e três CNNs pré-treinadas no ImageNet (ResNet18, EfficientNet-B0 e
+MobileNetV3-Small), todos sob o mesmo protocolo, as mesmas divisões de dados
+e o mesmo critério de limiar.
+
+Como não tivemos acesso a uma base com ataques físicos, os ataques foram
+simulados a partir das digitais legítimas do SOCOFing \cite{shehu2018socofing}
+por cinco transformações de imagem (suavização, ruído, engrossamento das
+cristas, binarização ao estilo impressão e deformação elástica). Essa escolha
+tem uma consequência que assumimos desde já: o estudo mede a generalização
+\emph{entre tipos de transformação}, e não entre materiais reais de
+falsificação. Por outro lado, ela permite controlar exatamente quais ataques
+cada modelo viu e variar a intensidade de cada um.
+
+As contribuições do trabalho são:
+\begin{itemize}
+  \item uma comparação de oito métodos, de um controle trivial a CNNs, sob
+  protocolo único, com três repetições independentes (sementes) e métricas
+  da norma ISO/IEC 30107-3 \cite{iso30107};
+  \item três análises de generalização além do cenário de ataques
+  conhecidos: \textit{leave-one-attack-out}, uma matriz de generalização que
+  treina com um único ataque e testa em todos, e curvas de desempenho em
+  função da intensidade do ataque;
+  \item controles que evitam conclusões infladas: um \textit{baseline} que
+  indica quando a tarefa é resolvida por estatísticas simples e uma
+  verificação de que a borda da imagem não serve de atalho para o
+  classificador.
+\end{itemize}
+
+O restante do texto está organizado assim: a Seção~\ref{sec:revisao} revisa
+os conceitos e trabalhos relacionados; a Seção~\ref{sec:metodologia}
+descreve dados, ataques, métodos e protocolos; a
+Seção~\ref{sec:experimentos} apresenta e discute os resultados; e a
+Seção~\ref{sec:conclusao} conclui.

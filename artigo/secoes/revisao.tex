@@ -1,12 +1,79 @@
-% A ESCREVER. Roteiro (todas as referências abaixo já conferidas na fonte,
-% exceto iso30107 — ver referencias.bib):
-% - Terminologia e métricas de PAD: APCER, BPCER, pior caso \cite{iso30107}.
-% - Panorama de PAD em digitais \cite{marasco2014survey}; competições LivDet e
-%   o problema dos materiais não vistos \cite{casula2021livdet,micheletto2022livdet}.
-% - Descritores de textura: LBP \cite{ojala2002lbp}; HOG \cite{dalal2005hog};
-%   bancos de Gabor em digitais \cite{jain2000filterbank}; classificadores SVM
-%   \cite{cortes1995svm} e Random Forest \cite{breiman2001rf}.
-% - Deep learning e transferência a partir do ImageNet \cite{deng2009imagenet}:
-%   CNNs em liveness de digitais \cite{nogueira2016cnn}; arquiteturas usadas
-%   \cite{he2016resnet,tan2019efficientnet,howard2019mobilenetv3}.
-\textit{[A escrever.]}
+% Revisão da literatura. Citações restritas às referências conferidas em
+% referencias.bib (iso30107 ainda a conferir no site da ISO).
+
+\subsection{Ataques de apresentação e métricas}
+
+A norma ISO/IEC 30107-3 \cite{iso30107} padroniza a terminologia e a forma
+de reportar a avaliação de PAD. Uma apresentação \emph{bona fide} é a
+interação normal do usuário legítimo com o sensor; um ataque de
+apresentação usa um \emph{instrumento de ataque} (por exemplo, um dedo falso)
+para interferir no sistema. As duas taxas de erro centrais são o APCER
+(\textit{attack presentation classification error rate}), proporção de
+ataques classificados como \textit{bona fide}, e o BPCER (\textit{bona fide
+presentation classification error rate}), proporção de apresentações
+legítimas classificadas como ataque. O APCER deve ser calculado separadamente
+para cada espécie de ataque, e o desempenho do sistema é resumido pelo pior
+caso entre elas: um detector que falha sistematicamente contra um único
+material é vulnerável, mesmo que a média seja baixa. Adotamos essas
+definições, com o limiar escolhido para um BPCER fixo, o que permite
+comparar métodos pelo APCER em um mesmo ponto de operação.
+
+\subsection{Detecção de ataques em impressões digitais}
+
+Marasco e Ross \cite{marasco2014survey} organizam as contramedidas em
+soluções baseadas em hardware, que acrescentam sensores para medir
+propriedades do dedo vivo, e soluções baseadas em software, que analisam
+as imagens capturadas. Entre estas, distinguem-se atributos dinâmicos, que
+exigem várias capturas, e atributos estáticos, extraídos de uma única
+imagem; este trabalho se insere no último grupo. Os artefatos de
+falsificação tendem a alterar propriedades de textura (nitidez das cristas,
+ruído, continuidade dos poros e das bordas), o que motiva o uso de
+descritores de textura.
+
+As competições LivDet, realizadas desde 2009, tornaram-se a principal
+referência para comparar detectores de vivacidade de digitais em bases
+públicas com ataques físicos \cite{micheletto2022livdet}. Uma constatação
+recorrente da série é a queda de desempenho quando o teste inclui materiais
+de falsificação que não aparecem no treino; a edição de 2021 tornou esse
+cenário central já no título, \textit{into the unknown}
+\cite{casula2021livdet}. O protocolo \textit{leave-one-attack-out} usado
+aqui segue a mesma motivação, transposta para ataques sintéticos.
+
+\subsection{Descritores manuais de textura}
+
+O LBP \cite{ojala2002lbp} codifica cada pixel comparando-o com $P$ vizinhos
+em um círculo de raio $R$, e o histograma desses códigos descreve a textura.
+Os padrões ditos \emph{uniformes}, com no máximo duas transições entre 0 e 1,
+concentram a maior parte das ocorrências em texturas naturais; agrupá-los de
+forma invariante à rotação produz um descritor compacto, e a combinação de
+vários pares $(P,R)$ dá uma análise em múltiplas resoluções. O HOG
+\cite{dalal2005hog}, proposto para detecção de pedestres, descreve a forma
+local por histogramas de orientação do gradiente em células, normalizados
+em blocos sobrepostos; em digitais, ele capta a orientação e a regularidade
+das cristas. Filtros de Gabor, por serem seletivos em orientação e
+frequência, se ajustam bem ao padrão quase periódico das cristas e foram
+usados, por exemplo, para construir representações de digitais a partir de
+um banco de filtros \cite{jain2000filterbank}. Esses descritores costumam ser
+combinados com classificadores como a máquina de vetores de suporte (SVM)
+\cite{cortes1995svm}, que busca a fronteira de margem máxima, aqui com
+núcleo gaussiano, ou o Random Forest \cite{breiman2001rf}, um conjunto de
+árvores de decisão treinadas em amostras e subconjuntos de atributos
+aleatórios.
+
+\subsection{Redes convolucionais e transferência de aprendizado}
+
+CNNs aprendem as representações diretamente dos dados, mas precisam de
+muitos exemplos rotulados. Uma alternativa comum quando a base é pequena é a
+transferência de aprendizado: partir de uma rede treinada em uma grande base
+de imagens naturais, como o ImageNet \cite{deng2009imagenet}, e ajustá-la à
+nova tarefa. Nogueira, Lotufo e Machado \cite{nogueira2016cnn} aplicaram
+CNNs à detecção de vivacidade de digitais e mostraram que redes
+pré-treinadas em imagens naturais podem ser ajustadas com sucesso para essa
+tarefa. Neste trabalho usamos três arquiteturas com custos diferentes. A
+ResNet \cite{he2016resnet} introduziu conexões residuais, que facilitam o
+treinamento de redes profundas. A EfficientNet \cite{tan2019efficientnet}
+escala de forma coordenada a profundidade, a largura e a resolução da rede
+para obter um bom compromisso entre acurácia e custo. A MobileNetV3
+\cite{howard2019mobilenetv3} foi projetada, com auxílio de busca automática
+de arquitetura, para dispositivos móveis. Comparar as três permite verificar
+se uma rede maior se traduz em melhor generalização para ataques não vistos.
