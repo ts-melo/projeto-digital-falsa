@@ -8,7 +8,14 @@ reservado só para o teste (B).
     pip install -r requirements.txt
 
 ## Dados
-Baixe o SOCOFing e coloque a pasta `Real/` em `data/raw/SOCOFing/Real`.
+Base de dados: **SOCOFing** (Sokoto Coventry Fingerprint Dataset), usada só
+a pasta `Real/` (6000 digitais legítimas de 600 pessoas).
+
+- Download: https://www.kaggle.com/datasets/ruizgara/socofing
+- Artigo: Shehu et al., *Sokoto Coventry Fingerprint Dataset*, arXiv:1807.10609
+  (https://arxiv.org/abs/1807.10609)
+
+Baixe e coloque a pasta `Real/` em `data/raw/SOCOFing/Real`.
 
 Gere uma versão dos dados por semente (0, 1 e 2). Cada semente muda a divisão
 de sujeitos em treino/validação/teste e o sorteio dos ataques:

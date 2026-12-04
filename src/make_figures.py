@@ -27,6 +27,7 @@ Saída em results/final/:
 Convenções: valores em %, média ± desvio padrão entre sementes (quando há mais
 de uma). Nas tabelas .md os decimais usam vírgula; nos .csv, ponto.
 """
+import shutil
 from pathlib import Path
 
 import cv2
@@ -484,6 +485,12 @@ def main():
     fig_E4(m)
     fig_aceitos(m)
     fig_custo(m, t, d)
+    # cópia das figuras para o artigo (LaTeX/Overleaf usa artigo/figuras/)
+    fig_artigo = ROOT / "artigo" / "figuras"
+    fig_artigo.mkdir(parents=True, exist_ok=True)
+    for f in list(OUT.glob("*.png")) + [RESULTS / "figures" / "ataques_mesmo_dedo.png"]:
+        if f.exists():
+            shutil.copy2(f, fig_artigo / f.name)
     print(f"métodos: {', '.join(nome(x) for x in ordem(m['method'].unique()))}")
     print(f"tabelas e figuras em {OUT}:")
     for f in sorted(OUT.iterdir()):

@@ -1,0 +1,193 @@
+% Metodologia: descreve o que foi implementado em src/ (prepare_data.py,
+% train_classic.py, train_cnn.py, evaluate.py). Números de dados conferidos
+% em data/processed_s0/metadata.csv; parâmetros conferidos no código.
+
+\subsection{Base de dados}
+
+Foram usadas as $6\,000$ imagens legítimas da pasta \texttt{Real} do
+\textit{Sokoto Coventry Fingerprint Dataset} (SOCOFing)~\cite{shehu2018socofing},
+correspondentes a 600 sujeitos com 10 dedos cada, em tons de cinza
+($5\,956$ imagens de $103\times96$ pixels e 44 de $298\times241$).
+A base está disponível publicamente em
+\url{https://www.kaggle.com/datasets/ruizgara/socofing}.
+Como não tivemos acesso a uma base com ataques físicos (por exemplo, as das
+competições LivDet~\cite{micheletto2022livdet}), os ataques de apresentação
+foram \emph{simulados} por transformações de imagem, descritas a seguir.
+Essa é a principal limitação do estudo: os resultados medem a capacidade de
+distinguir digitais originais de digitais \emph{transformadas}, e a
+generalização avaliada é entre tipos de transformação, não entre materiais
+de dedos falsos.
+
+\paragraph{Remoção da moldura.} As imagens do SOCOFing têm uma moldura
+(2 pixels cinza em cima e à esquerda; 4 pixels pretos à direita e embaixo).
+Em uma primeira versão, cada transformação alterava a moldura de um jeito
+próprio, e um classificador que olhava \emph{apenas} os 4 pixels da borda
+separava legítimas de ataques com AUC de 0,9999 --- um atalho que inflaria
+todos os resultados. Por isso a moldura (mais 1 pixel de folga) é recortada
+\emph{antes} de qualquer transformação. Repetindo o controle após o recorte,
+a AUC obtida só com a borda caiu para 0,84; o que resta vem de alterações
+globais de intensidade que alguns ataques realmente produzem (por exemplo,
+o clareamento do fundo no \textit{blur} e no \textit{noise}) e não de um
+artefato da moldura (para \textit{elastic}, AUC de 0,55, próxima do acaso).
+
+\subsection{Ataques sintéticos}\label{sec:ataques}
+
+Cinco transformações, aplicadas à imagem original já sem moldura, simulam
+diferentes tipos de artefato de apresentação. Os parâmetros de cada imagem são
+sorteados nos intervalos indicados:
+
+\begin{itemize}
+  \item \textbf{blur}: suavização gaussiana com núcleo $k\in\{5,7,9\}$, seguida
+  de perda de contraste $I' = \alpha I + \beta$, com $\alpha\in[0,7;\,0,9]$ e
+  $\beta\in[10;\,30]$ (imita uma réplica de baixa definição);
+  \item \textbf{noise}: $I' = g\,I + 40 + \eta$, com ganho $g\in[0,6;\,0,8]$ e
+  ruído gaussiano $\eta$ de desvio padrão em $[15;\,30]$ (imita sensor ou
+  material ruidoso);
+  \item \textbf{dilate}: erosão morfológica com elemento $3\times3$ e 1 ou 2
+  iterações, que engrossa as cristas escuras (imita excesso de pressão ou
+  material que espalha);
+  \item \textbf{print}: binarização por limiar adaptativo gaussiano (bloco
+  $\in\{11,15,21\}$), suavização $3\times3$ e inversão de 2\% dos pixels
+  (imita uma impressão em papel);
+  \item \textbf{elastic}: deformação elástica com campo de deslocamento
+  aleatório suavizado (amplitude $\in[40;\,80]$ pixels antes da suavização,
+  $\sigma\in[4;\,6]$), que distorce a geometria das cristas (imita um molde
+  deformado).
+\end{itemize}
+
+Todas as imagens, legítimas e ataques, passam pelo mesmo
+pipeline final: redimensionamento para $128\times128$ pixels por interpolação
+por área. Exemplos estão na Figura~\ref{fig:ataques}.
+
+% Figura gerada por src/show_examples.py
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{ataques_mesmo_dedo.png}
+  \caption{Mesma digital original e as cinco transformações usadas como ataques.}
+  \label{fig:ataques}
+\end{figure}
+
+\subsection{Divisão dos dados}
+
+A divisão é feita por \emph{sujeito}: 70\% dos sujeitos para treino, 15\% para
+validação e 15\% para teste, de modo que nenhum sujeito aparece em mais de um
+conjunto (o código verifica isso). Cada imagem original tem um único papel:
+dentro de cada conjunto, metade das imagens é mantida como legítima e a outra
+metade recebe uma transformação, com os cinco ataques em quantidades iguais.
+Assim, nenhuma digital aparece ao mesmo tempo como legítima e como ataque.
+O resultado é $4\,200$ imagens de treino, 900 de validação e 900 de teste,
+cada conjunto com 50\% de legítimas e 10\% de cada ataque (por exemplo, no
+teste: 450 legítimas e 90 de cada ataque). Para medir a variabilidade, o
+procedimento é repetido com três sementes (0, 1 e 2); cada semente produz uma
+divisão de sujeitos e um sorteio de ataques diferentes, e os resultados são
+reportados como média $\pm$ desvio padrão entre as três.
+
+\subsection{Métodos}
+
+Rótulo 0 indica legítima e 1, ataque. Todos os métodos produzem um
+\emph{score} contínuo, maior quanto mais provável for o ataque.
+
+\paragraph{Baseline trivial (controle).} Média, desvio padrão, histograma de
+16 bins e energia do gradiente da imagem (19 atributos), com Regressão
+Logística. Ele não modela textura: se um método sofisticado não supera este
+controle, a tarefa está sendo resolvida por estatísticas globais simples.
+
+\paragraph{Métodos clássicos.} Descritores manuais seguidos de classificador:
+\begin{itemize}
+  \item \textbf{LBP + SVM}: histogramas de LBP uniformes invariantes à rotação
+  \cite{ojala2002lbp} com $(P,R)\in\{(8,1),(16,2),(24,3)\}$, calculados em uma
+  grade de $4\times4$ blocos e concatenados (864 atributos), com SVM de núcleo
+  RBF \cite{cortes1995svm};
+  \item \textbf{LBP + RF}: os mesmos atributos com Random Forest
+  \cite{breiman2001rf} de 500 árvores; separa o efeito do descritor do efeito
+  do classificador;
+  \item \textbf{HOG + SVM}: histogramas de orientação do gradiente
+  \cite{dalal2005hog} com 9 orientações, células de $16\times16$ e blocos de
+  $2\times2$ células com normalização L2-Hys (1\,764 atributos);
+  \item \textbf{Gabor + SVM}: banco de 32 filtros de Gabor (comprimentos de onda
+  de 4, 6, 8 e 12 pixels, em torno do espaçamento das cristas, e 8 orientações),
+  na linha do uso de bancos de filtros em digitais \cite{jain2000filterbank};
+  para cada filtro, um par em quadratura dá a magnitude da resposta, da qual se
+  tomam média e desvio padrão (64 atributos).
+\end{itemize}
+Os atributos são padronizados (média 0, variância 1) e os classificadores usam
+pesos de classe inversamente proporcionais às frequências. Os hiperparâmetros
+são escolhidos pela AUC na validação: para o SVM, $C\in\{0{,}1;1;10;100\}$ e
+$\gamma\in\{0{,}1;1;10\}/d$, sendo $d$ o número de atributos; para a Regressão
+Logística, $C$ de $10^{-3}$ a $10^{2}$; para o Random Forest, número de
+atributos sorteados por divisão $\in\{\sqrt{d};\,0{,}1\,d\}$ e mínimo de
+amostras por folha $\in\{1,5\}$. O score é a saída da função de decisão (no Random Forest,
+a probabilidade estimada de ataque). Foram usados scikit-learn
+\cite{pedregosa2011sklearn}, scikit-image \cite{vanderwalt2014skimage} e
+OpenCV.
+
+\paragraph{Redes convolucionais.} Três arquiteturas pré-treinadas no ImageNet
+\cite{deng2009imagenet}, de tamanhos diferentes: ResNet18 \cite{he2016resnet}
+(11,2 milhões de parâmetros), EfficientNet-B0 \cite{tan2019efficientnet}
+(4,0 milhões) e MobileNetV3-Small \cite{howard2019mobilenetv3} (1,5 milhão),
+na implementação e com os pesos do \texttt{torchvision} (PyTorch
+\cite{paszke2019pytorch}). A primeira convolução foi adaptada para um canal
+somando os pesos dos três canais de cor, o que equivale a apresentar a mesma
+imagem cinza nos três canais; a última camada foi trocada por uma de duas
+saídas. A entrada é a imagem $128\times128$ normalizada. O ajuste fino usa
+entropia cruzada com pesos de classe balanceados, AdamW
+\cite{loshchilov2019adamw} (taxa máxima $3\times10^{-4}$, decaimento de pesos
+$10^{-4}$) com política de taxa de aprendizado de um ciclo
+\cite{smith2017superconvergence}, lotes de 64 imagens, até 15 épocas e
+precisão mista. O único aumento de dados é o espelhamento horizontal:
+transformações como suavização ou ruído foram evitadas de propósito, pois
+imitariam os próprios ataques. A cada época calcula-se a AUC na validação; o
+modelo final é o da melhor época, e o treino para após 4 épocas sem melhora.
+O score é $z_{\text{ataque}} - z_{\text{legítimo}}$, a diferença entre os dois
+logits. As três redes usam os mesmos hiperparâmetros. As sementes do Python,
+do NumPy e do PyTorch são fixas e as operações do cuDNN são determinísticas:
+repetir um treino reproduz exatamente os mesmos scores.
+
+\subsection{Protocolos experimentais}
+
+\begin{itemize}
+  \item \textbf{E1 --- cenário A (ataques conhecidos)}: treino e validação
+  contêm os cinco ataques.
+  \item \textbf{E2 --- cenário B (\textit{leave-one-attack-out})}: para cada
+  ataque $X$, as imagens de $X$ são removidas do treino \emph{e} da validação
+  (inclusive da escolha do limiar) e aparecem só no teste. São 5 rodadas por
+  método e semente. A \emph{degradação} em $X$ é
+  $\text{APCER}_B(X) - \text{APCER}_A(X)$, em pontos percentuais.
+  \item \textbf{E3 --- matriz de generalização}: treino e validação têm as
+  legítimas e um \emph{único} ataque; o teste tem todos. Cada par (ataque de
+  treino, ataque de teste) forma uma célula de uma matriz $5\times5$: a
+  diagonal mede o ataque visto e o restante, a transferência entre ataques.
+  \item \textbf{E4 --- severidade}: o modelo do cenário A é aplicado a versões
+  do conjunto de teste em que os ataques são refeitos, a partir das mesmas
+  digitais e com os mesmos sorteios, com a intensidade multiplicada por um
+  fator $s\in\{0{,}25;\,0{,}5;\,1;\,1{,}5\}$ (sutil, leve, médio e forte;
+  $s=1$ é a intensidade do treino e reproduz exatamente os dados originais).
+  O fator escala a força de cada transformação: o desvio do núcleo de
+  suavização e a perda de contraste (\textit{blur}); o ruído, o ganho e o
+  deslocamento (\textit{noise}); o número de iterações da erosão, com mistura
+  entre iterações vizinhas para valores fracionários (\textit{dilate}); a
+  mistura entre a imagem original e a binarizada, a suavização e a fração de
+  pixels invertidos (\textit{print}); e a amplitude do campo de deslocamento
+  (\textit{elastic}). As digitais legítimas do teste não mudam.
+\end{itemize}
+
+\subsection{Métricas}
+
+Seguindo a norma ISO/IEC 30107-3 \cite{iso30107}, reportamos o APCER
+(\textit{attack presentation classification error rate}, fração de ataques
+aceitos como legítimos) e o BPCER (\textit{bona fide presentation
+classification error rate}, fração de legítimas rejeitadas como ataque). O
+APCER é calculado por tipo de ataque, e o \emph{pior caso} é o maior APCER
+entre os tipos. Também são reportadas acurácia, F1 e matriz de confusão.
+O limiar de decisão é fixado na validação para BPCER $=5\%$ e então aplicado
+ao teste. No cenário B, só as legítimas e os ataques vistos da validação
+participam dessa escolha. Assim, nenhuma decisão usa o ataque reservado.
+A AUC é usada apenas para escolher hiperparâmetros e épocas.
+
+\subsection{Ambiente}
+
+Os experimentos foram executados em um notebook com processador Intel Core
+i5-12450H, 16~GB de memória e placa de vídeo NVIDIA GeForce RTX 2050 (4~GB),
+usada apenas pelas redes convolucionais. O código, com instruções de uso,
+está disponível em
+\url{https://github.com/ts-melo/projeto-digital-falsa}.
