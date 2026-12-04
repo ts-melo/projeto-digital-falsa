@@ -6,6 +6,8 @@ Uso:
     python src/train_cnn.py --method resnet18 --scenario S --held_out blur --seed 0
     python src/train_cnn.py --method resnet18 --scenario A --seed 0 --severity
 
+Métodos: resnet18, efficientnet_b0, mobilenet_v3_small (ver MODELS).
+
 Mesmos cenários, dados, saídas e avaliação de train_classic.py (ver lá):
     results/scores/<tag>.csv, results/metrics/<tag>.csv, results/timings/<tag>.csv
     com tag = <method>_<scenario>_<held_out>_<seed>. Pesos do melhor modelo em
@@ -69,7 +71,24 @@ def build_resnet18():
     return m
 
 
-MODELS = {"resnet18": build_resnet18}
+def build_efficientnet_b0():
+    m = tvm.efficientnet_b0(weights=tvm.EfficientNet_B0_Weights.IMAGENET1K_V1)
+    m.features[0][0] = gray_conv(m.features[0][0])
+    m.classifier[-1] = nn.Linear(m.classifier[-1].in_features, 2)
+    return m
+
+
+def build_mobilenet_v3_small():
+    m = tvm.mobilenet_v3_small(weights=tvm.MobileNet_V3_Small_Weights.IMAGENET1K_V1)
+    m.features[0][0] = gray_conv(m.features[0][0])
+    m.classifier[-1] = nn.Linear(m.classifier[-1].in_features, 2)
+    return m
+
+
+# mesmos hiperparâmetros (lr, lote, épocas, parada) para todas: comparação justa
+MODELS = {"resnet18": build_resnet18,
+          "efficientnet_b0": build_efficientnet_b0,
+          "mobilenet_v3_small": build_mobilenet_v3_small}
 
 
 # ------------------------------- dados -------------------------------

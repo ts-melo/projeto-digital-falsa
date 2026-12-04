@@ -1,0 +1,8 @@
+method,scenario,held_out,seed,target_bpcer,threshold,attack,apcer,bpcer,accuracy,f1,tn,fp,fn,tp
+mobilenet_v3_small,A,none,0,0.05,-6.72324275970459,ALL,0.0044444444444444444,0.04,0.9777777777777777,0.9781659388646288,432.0,18.0,2.0,448.0
+mobilenet_v3_small,A,none,0,0.05,-6.72324275970459,blur,0.0,,,,,,,
+mobilenet_v3_small,A,none,0,0.05,-6.72324275970459,dilate,0.022222222222222223,,,,,,,
+mobilenet_v3_small,A,none,0,0.05,-6.72324275970459,elastic,0.0,,,,,,,
+mobilenet_v3_small,A,none,0,0.05,-6.72324275970459,noise,0.0,,,,,,,
+mobilenet_v3_small,A,none,0,0.05,-6.72324275970459,print,0.0,,,,,,,
+mobilenet_v3_small,A,none,0,0.05,-6.72324275970459,WORST_CASE,0.022222222222222223,,,,,,,
