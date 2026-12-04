@@ -7,6 +7,8 @@ Gera em results/figures/:
     ataques_mesmo_dedo.png    uma digital original e as 5 transformações aplicadas
                               a ELA (mesma função e mesmo pipeline de prepare_data.py)
     ataques_amostras.png      amostras reais do dataset processado, por classe
+    ataques_severidade.png    mesma digital com cada ataque em cada nível de
+                              severidade do E4 (sutil, leve, médio = treino, forte)
     ataques_intensidade.png   distribuição do brilho médio e do contraste por classe
                               (ajuda a entender por que o baseline trivial acerta)
 """
@@ -20,7 +22,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from prepare_data import ATTACK_FN, ATTACKS, common_pipeline, read_raw
+from prepare_data import ATTACK_FN, ATTACKS, SEVERITY, common_pipeline, read_raw
 
 ROOT = Path(__file__).resolve().parent.parent
 FIG = ROOT / "results" / "figures"
@@ -45,6 +47,32 @@ def fig_mesmo_dedo(raw_dir, rng, n_dedos=3):
     fig.suptitle("Mesma digital, original e com cada transformação sintética")
     fig.tight_layout()
     fig.savefig(FIG / "ataques_mesmo_dedo.png", dpi=150)
+    plt.close(fig)
+
+
+def fig_severidade(raw_dir, seed):
+    files = sorted(Path(raw_dir).glob("*.BMP"))
+    f = files[np.random.default_rng(seed + 7).integers(len(files))]
+    img = read_raw(f)
+    niveis = list(SEVERITY)
+    fig, axes = plt.subplots(len(ATTACKS), len(niveis) + 1,
+                             figsize=(1.9 * (len(niveis) + 1), 2.0 * len(ATTACKS)))
+    for r, atk in enumerate(ATTACKS):
+        axes[r, 0].imshow(common_pipeline(img), cmap="gray", vmin=0, vmax=255)
+        axes[r, 0].set_ylabel(atk, fontsize=11)
+        for c, nv in enumerate(niveis, start=1):
+            rng = np.random.default_rng(seed)  # mesmos sorteios em todos os níveis
+            out = ATTACK_FN[atk](img, rng, SEVERITY[nv])
+            axes[r, c].imshow(common_pipeline(out), cmap="gray", vmin=0, vmax=255)
+        for c in range(len(niveis) + 1):
+            axes[r, c].set_xticks([]); axes[r, c].set_yticks([])
+            if r == 0:
+                axes[r, c].set_title("original" if c == 0 else
+                                     f"{niveis[c - 1]} (x{SEVERITY[niveis[c - 1]]:g})", fontsize=10)
+    fig.suptitle("Severidade (E4): mesma digital, mesmo sorteio, só a intensidade muda\n"
+                 "médio = intensidade usada no treino", fontsize=11)
+    fig.tight_layout()
+    fig.savefig(FIG / "ataques_severidade.png", dpi=150)
     plt.close(fig)
 
 
@@ -95,6 +123,7 @@ if __name__ == "__main__":
     meta = pd.read_csv(data_dir / "metadata.csv")
     rng = np.random.default_rng(a.seed)
     fig_mesmo_dedo(a.raw, rng)
+    fig_severidade(a.raw, a.seed)
     fig_amostras(data_dir, meta, rng)
     print(fig_intensidade(data_dir, meta).reindex(CLASSES).to_string())
     print(f"figuras salvas em {FIG}")

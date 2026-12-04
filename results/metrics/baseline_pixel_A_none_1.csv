@@ -1,8 +1,8 @@
 method,scenario,held_out,seed,target_bpcer,threshold,attack,apcer,bpcer,accuracy,f1,tn,fp,fn,tp
-baseline_pixel,A,none,1,0.05,0.2680768530334818,ALL,0.02,0.0333333333333333,0.9733333333333334,0.9735099337748344,435.0,15.0,9.0,441.0
-baseline_pixel,A,none,1,0.05,0.2680768530334818,blur,0.0,,,,,,,
-baseline_pixel,A,none,1,0.05,0.2680768530334818,dilate,0.0,,,,,,,
-baseline_pixel,A,none,1,0.05,0.2680768530334818,elastic,0.1,,,,,,,
-baseline_pixel,A,none,1,0.05,0.2680768530334818,noise,0.0,,,,,,,
-baseline_pixel,A,none,1,0.05,0.2680768530334818,print,0.0,,,,,,,
-baseline_pixel,A,none,1,0.05,0.2680768530334818,WORST_CASE,0.1,,,,,,,
+baseline_pixel,A,none,1,0.05,0.26807685303348183,ALL,0.02,0.03333333333333333,0.9733333333333334,0.9735099337748344,435.0,15.0,9.0,441.0
+baseline_pixel,A,none,1,0.05,0.26807685303348183,blur,0.0,,,,,,,
+baseline_pixel,A,none,1,0.05,0.26807685303348183,dilate,0.0,,,,,,,
+baseline_pixel,A,none,1,0.05,0.26807685303348183,elastic,0.1,,,,,,,
+baseline_pixel,A,none,1,0.05,0.26807685303348183,noise,0.0,,,,,,,
+baseline_pixel,A,none,1,0.05,0.26807685303348183,print,0.0,,,,,,,
+baseline_pixel,A,none,1,0.05,0.26807685303348183,WORST_CASE,0.1,,,,,,,

@@ -19,6 +19,19 @@ de sujeitos em treino/validação/teste e o sorteio dos ataques:
 
 Os scripts de treino usam automaticamente `data/processed_s<seed>`.
 
+Para o experimento de severidade (E4), gere também os testes com ataques em
+4 intensidades (sutil x0.25, leve x0.5, medio x1 = treino, forte x1.5):
+
+    python src/prepare_data.py --socofing data/raw/SOCOFing/Real --out data/processed_s0 --seed 0 --severity
+    (idem para s1 e s2)
+
+Isso cria `data/processed_s<seed>/metadata_sev_<nivel>.csv` (só o teste: mesmas
+legítimas, ataques refeitos das mesmas digitais com a intensidade escalada) e as
+imagens em `sev_<nivel>/`. Os caminhos do CSV são relativos à pasta da semente.
+Para avaliar outro modelo (ex.: CNN): treinar no cenário A, salvar os scores
+da validação + de cada `metadata_sev_<nivel>.csv` e avaliar com
+`scenario="SEV"`, `held_out=<nivel>` (o limiar continua vindo da validação).
+
 **Os ataques são transformações de imagem (sintéticas), não ataques físicos.**
 
 A moldura das fotos do SOCOFing é cortada antes dos ataques (`read_raw` em
@@ -38,7 +51,13 @@ Cada execução salva `results/metrics/<tag>.csv` e `results/timings/<tag>.csv`
     python src/collect_results.py      # -> results/metrics.csv, results/timings.csv
     python src/summarize_B.py          # -> results/tables/B_*.csv (degradação B - A)
     python src/summarize_S.py          # -> matriz 5x5 (E3): tabelas e results/figures/S_matriz_generalizacao.png
+    python src/summarize_SEV.py        # -> severidade (E4): tabelas e results/figures/SEV_curvas.png
+
+Severidade (E4) para os clássicos: rodar o cenário A com `--severity`
+
+    python src/train_classic.py --method lbp_svm --scenario A --seed 0 --severity
 
 ## Avaliação
     python src/evaluate.py scores.csv --method <nome> --scenario A --seed 0
     python src/evaluate.py scores.csv --method <nome> --scenario B --held_out blur --seed 0
+    python src/evaluate.py scores.csv --method <nome> --scenario SEV --held_out leve --seed 0

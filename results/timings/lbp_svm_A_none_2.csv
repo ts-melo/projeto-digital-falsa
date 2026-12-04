@@ -1,2 +1,2 @@
 method,scenario,held_out,seed,data,feature,n_jobs_extract,t_extract_s,t_search_s,t_train_final_s,best_params,auc_val
-lbp_svm,A,none,2,processed_s2,lbp,12,45.18826740000077,53.95759480000561,0.8022576000003028,"{'C': 10, 'gamma_mult': 1}",1.0
+lbp_svm,A,none,2,processed_s2,lbp,12,45.188,136.88842810000642,1.6512841999938246,"{'C': 10, 'gamma_mult': 1}",1.0

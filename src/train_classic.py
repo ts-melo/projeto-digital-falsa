@@ -4,11 +4,17 @@ Uso:
     python src/train_classic.py --method baseline_pixel --scenario A --seed 0
     python src/train_classic.py --method lbp_svm --scenario B --held_out blur --seed 0
     python src/train_classic.py --method lbp_svm --scenario S --held_out blur --seed 0
+    python src/train_classic.py --method lbp_svm --scenario A --seed 0 --severity
 
 Cenários: A = todos os ataques no treino; B = --held_out fica fora do treino e
 da validação; S = treina SÓ com o ataque --held_out (+ legítimas) e testa em
 todos (matriz de generalização 5x5, E3). Nos arquivos, a coluna/trecho
 "held_out" guarda esse ataque.
+
+--severity (E4, só com o cenário A): além do teste normal, aplica o MESMO modelo
+(mesmo limiar da validação) aos testes com ataques em outras intensidades
+(prepare_data.py --severity). Cada nível vira uma execução com scenario="SEV" e
+held_out=<nível>; as legítimas do teste são as mesmas em todos os níveis.
 
 A semente escolhe também a pasta de dados: data/processed_s<seed>, gerada com
     python src/prepare_data.py --socofing data/raw/SOCOFing/Real --out data/processed_s<seed> --seed <seed>
@@ -55,7 +61,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
 import evaluate as ev
-from prepare_data import get_split, load_image, load_meta
+from prepare_data import SEVERITY, get_split, load_image, load_meta, load_severity_meta
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
@@ -144,11 +150,13 @@ def _extract(fn, processed_dir, rel_path):
     return fn(load_image(processed_dir, rel_path))
 
 
-def load_features(name, meta, processed_dir):
+def load_features(name, meta, processed_dir, cache_name=None):
     """Extrai (ou lê do cache) a matriz de features na ordem de meta['path']."""
     # um cache por pasta de dados (os nomes dos arquivos se repetem entre sementes)
     cache_dir = RESULTS / "features" / Path(processed_dir).name
     cache_dir.mkdir(parents=True, exist_ok=True)
+    fn = FEATURES[name]
+    name = cache_name or name
     f_npy, f_paths = cache_dir / f"{name}.npy", cache_dir / f"{name}_paths.csv"
     if f_npy.exists() and f_paths.exists():
         cached_paths = pd.read_csv(f_paths)["path"].tolist()
@@ -156,7 +164,6 @@ def load_features(name, meta, processed_dir):
             f_t = cache_dir / f"{name}_time.txt"
             return np.load(f_npy), (float(f_t.read_text()) if f_t.exists() else None)
         print(f"[aviso] cache de '{name}' não bate com metadata.csv; recalculando.")
-    fn = FEATURES[name]
     t0 = time.perf_counter()
     # paralelo em todos os núcleos: o tempo registrado é de relógio com N_JOBS processos
     X = np.stack(Parallel(n_jobs=N_JOBS, batch_size=64)(
@@ -297,6 +304,25 @@ def main(a):
                                 auc_val=auc_val)])
     save_run(timing, "timings", tag)
 
+    if a.severity:
+        run_severity(a, cfg, clf, scores[scores["split"] == "val"])
+
+
+def run_severity(a, cfg, clf, val_scores):
+    """E4: mesmo modelo e mesmo limiar (val), teste com ataques em cada intensidade."""
+    for level in SEVERITY:
+        m = load_severity_meta(a.data, level)
+        X, _ = load_features(cfg["feature"], m, a.data, cache_name=f"{cfg['feature']}__sev_{level}")
+        d = m[["path", "split", "label", "attack"]].copy()
+        d["score"] = score_of(clf, X)
+        scores = pd.concat([val_scores, d], ignore_index=True)
+        tag = f"{a.method}_SEV_{level}_{a.seed}"
+        scores.to_csv(RESULTS / "scores" / f"{tag}.csv", index=False)
+        res = ev.evaluate(scores, a.method, "SEV", a.seed, level)
+        save_run(res, "metrics", tag)
+        r = res.set_index("attack")["apcer"]
+        print(f"severidade {level:>5}: APCER geral {r['ALL']:.3f}  pior caso {r['WORST_CASE']:.3f}")
+
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
@@ -304,9 +330,13 @@ if __name__ == "__main__":
     ap.add_argument("--scenario", choices=["A", "B", "S"], default="A")
     ap.add_argument("--held_out", default=None)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--severity", action="store_true",
+                    help="E4: avalia também nos testes de severidade (só cenário A)")
     ap.add_argument("--data", default=None,
                     help="pasta de dados; padrão: data/processed_s<seed>")
     a = ap.parse_args()
+    if a.severity and a.scenario != "A":
+        ap.error("--severity só vale com --scenario A")
     if a.data is None:
         a.data = str(ROOT / "data" / f"processed_s{a.seed}")
     main(a)

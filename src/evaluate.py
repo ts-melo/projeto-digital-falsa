@@ -72,7 +72,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("scores")
     ap.add_argument("--method", required=True)
-    ap.add_argument("--scenario", choices=["A", "B", "S"], required=True)
+    ap.add_argument("--scenario", choices=["A", "B", "S", "SEV"], required=True)
     ap.add_argument("--held_out", default=None)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--target_bpcer", type=float, default=0.05)
