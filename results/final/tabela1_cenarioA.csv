@@ -1,0 +1,6 @@
+método,família,sementes,APCER,BPCER,acurácia,F1,pior caso (APCER),tempo de treino (s)
+baseline_pixel,controle,3,2.4 ± 0.6,5.3 ± 1.8,96.1 ± 1.1,96.2 ± 1.1,8.5 ± 1.7,11
+lbp_svm,clássico,3,0.1 ± 0.1,5.8 ± 2.2,97.1 ± 1.1,97.2 ± 1.0,0.4 ± 0.6,174
+lbp_rf,clássico,3,0.2 ± 0.2,4.7 ± 3.2,97.5 ± 1.5,97.6 ± 1.4,0.7 ± 0.6,100
+hog_svm,clássico,3,1.0 ± 0.1,6.1 ± 0.5,96.4 ± 0.2,96.5 ± 0.2,4.1 ± 0.6,207
+gabor_svm,clássico,3,2.4 ± 1.4,6.0 ± 2.6,95.8 ± 0.6,95.9 ± 0.5,6.3 ± 4.5,54

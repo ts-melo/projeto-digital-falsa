@@ -13,7 +13,8 @@ Etapas, na ordem:
        o mesmo arquivo de cache ao mesmo tempo)
     3. rodadas: A (+ severidade, E1 e E4), B (E2, 5 ataques reservados) e
        S (E3, 5 ataques de treino), para cada método e semente
-    4. resumos: collect_results, summarize_B, summarize_S, summarize_SEV
+    4. resumos: collect_results, summarize_B, summarize_S, summarize_SEV e
+       make_figures (tabelas e figuras finais em results/final/)
 
 Uma rodada cujo arquivo results/metrics/<tag>.csv já existe é pulada (a não
 ser com --force): dá para interromper e continuar depois. O log de cada
@@ -153,6 +154,7 @@ def step_summaries(a):
         scripts.append("summarize_S.py")
     if tem("SEV"):
         scripts.append("summarize_SEV.py")
+    scripts.append("make_figures.py")  # tabelas e figuras finais em results/final/
     for sc in scripts:
         print(f"[resumo] {sc}")
         if not a.dry_run and not run_cmd([sys.executable, f"src/{sc}"],

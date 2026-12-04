@@ -69,6 +69,18 @@ Severidade (E4) para os clássicos: rodar o cenário A com `--severity`
 
     python src/train_classic.py --method lbp_svm --scenario A --seed 0 --severity
 
+## Tabelas e figuras finais (relatório)
+
+    python src/collect_results.py && python src/make_figures.py
+
+Gera `results/final/`: `tabelas.md` (todas as tabelas, decimal com vírgula,
+prontas para o relatório), as tabelas em .csv e as figuras 1-6 (matrizes de
+confusão, A x B, matrizes 5x5, severidade, ataques aceitos e custo x
+generalização). Lê qualquer método que estiver em `results/metrics.csv`: as
+CNNs entram sozinhas. Para nome e cor fixos, acrescente o método em `METODOS`
+no início de `make_figures.py` (já há `resnet18`, `efficientnet_b0` e
+`mobilenet_v3_small`). Tempo de treino: colunas `t_*_s` de `results/timings/<tag>.csv`.
+
 ## Avaliação
     python src/evaluate.py scores.csv --method <nome> --scenario A --seed 0
     python src/evaluate.py scores.csv --method <nome> --scenario B --held_out blur --seed 0

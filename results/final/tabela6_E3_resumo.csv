@@ -1,0 +1,6 @@
+método,sementes,diagonal (ataque visto),fora da diagonal (outros ataques)
+baseline_pixel,3,0.4 ± 0.2,39.8 ± 3.0
+lbp_svm,3,0.1 ± 0.1,37.9 ± 3.4
+lbp_rf,3,0.0 ± 0.0,35.0 ± 3.9
+hog_svm,3,1.2 ± 0.6,39.5 ± 2.4
+gabor_svm,3,0.7 ± 0.2,51.9 ± 8.0
