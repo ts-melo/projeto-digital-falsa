@@ -1,7 +1,28 @@
-% ESCREVER POR ÚLTIMO, depois de todos os números (regra do projeto).
+% Resumo. Escrito por último, depois de todos os números.
 \begin{abstract}
-\textit{[A escrever ao final: problema (PAD em digitais), o que foi comparado
-(baseline trivial, 4 métodos clássicos, 3 CNNs), protocolo (cenários A, B,
-matriz de generalização e severidade com ataques sintéticos sobre o SOCOFing),
-principais resultados numéricos e a principal conclusão.]}
+A detecção de ataques de apresentação (PAD) busca distinguir impressões
+digitais legítimas de falsificações apresentadas ao sensor. Este trabalho
+compara oito métodos de PAD baseados apenas na imagem: um \textit{baseline}
+trivial de estatísticas de pixel, quatro descritores manuais com
+classificadores (LBP com SVM e com Random Forest, HOG com SVM e Gabor com
+SVM) e três redes convolucionais pré-treinadas no ImageNet (ResNet18,
+EfficientNet-B0 e MobileNetV3-Small). Sem acesso a uma base com ataques
+físicos, simulamos cinco tipos de ataque por transformações das digitais
+legítimas do SOCOFing e avaliamos, com três divisões por sujeito e as métricas
+da ISO/IEC 30107-3, quatro cenários: ataques conhecidos,
+\textit{leave-one-attack-out}, uma matriz de generalização com treino em um
+único ataque e ataques de intensidade variável. Com ataques conhecidos, a
+tarefa fica saturada: cinco métodos atingem APCER entre 0,1 e 0,2\% com BPCER
+de 5\%, e até o \textit{baseline} obtém 2,4\%. Diante de ataques não vistos,
+ResNet18 (7,1\%), EfficientNet-B0 (7,3\%) e LBP+SVM (9,0\%) ficam
+tecnicamente empatados à frente; a EfficientNet-B0 é a que melhor transfere
+a partir de um único ataque, e nenhum método resiste a ataques quatro vezes
+mais sutis que os do treino (APCER mínimo de 31,9\%). Os erros das CNNs e do
+LBP são complementares entre os tipos de ataque. Como os ataques são
+sintéticos, os resultados medem a generalização entre transformações de
+imagem, e não entre materiais de falsificação.
+
+\medskip
+\noindent\textbf{Palavras-chave:} biometria; impressão digital; detecção de
+ataques de apresentação; LBP; redes neurais convolucionais; generalização.
 \end{abstract}
