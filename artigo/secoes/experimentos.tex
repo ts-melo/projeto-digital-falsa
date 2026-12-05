@@ -1,13 +1,310 @@
-% A ESCREVER QUANDO TODOS OS NÚMEROS ESTIVEREM PRONTOS.
-% Tabelas e figuras: results/final/ (gerados por src/make_figures.py).
-% Roteiro:
-% 4.1 Controles: borda da imagem (check_border) e baseline trivial.
-% 4.2 E1, cenário A: Tabelas 1 e 2, Figura 1. Dizer explicitamente se o
-%     baseline trivial já é quase perfeito: APCER ~0 aqui NÃO prova robustez.
-% 4.3 E2, cenário B: Tabelas 3-5, Figura 2 (degradação por método e ataque).
-% 4.4 E3, matriz de generalização: Tabela 6, Figura 3.
-% 4.5 E4, severidade: Tabela 7, Figura 4.
-% 4.6 Erros: ataques aceitos como legítimos (Figura 5).
-% 4.7 Custo x desempenho (Figura 6; tempos indicativos).
-% 4.8 Limitações.
-\textit{[A escrever após os resultados.]}
+% Experimentos. Números de results/final/ (src/make_figures.py); tabelas em
+% artigo/tabelas/*.tex, geradas pelo mesmo script. Valores em %, média ±
+% desvio-padrão nas 3 sementes (divisões de dados diferentes).
+
+Todos os valores a seguir são percentuais, apresentados como média $\pm$
+desvio-padrão nas três sementes; cada semente corresponde a uma divisão
+diferente dos sujeitos. Como o teste tem 90 imagens de cada ataque, um único
+erro equivale a 1,1 pontos percentuais (p.p.) no APCER daquele ataque, e
+diferenças dessa ordem não devem ser interpretadas como vantagem de um método.
+
+\subsection{Controles}\label{sec:controles}
+
+O primeiro controle é o da borda da imagem, descrito na
+Seção~\ref{sec:metodologia}: depois da remoção da moldura, um classificador
+que vê apenas os 4 pixels da borda separa legítimas de ataques com AUC de
+0,84 (0,55 para \textit{elastic}), contra 0,9999 antes do recorte. Os
+resultados abaixo, portanto, não se apoiam no atalho da moldura, mas ainda
+podem aproveitar alterações legítimas que os ataques produzem perto da borda
+(por exemplo, o ruído no fundo branco).
+
+O segundo controle é o \textit{baseline} trivial (média, desvio, histograma
+e energia do gradiente com regressão logística). Ele serve de régua: um
+resultado só diz algo sobre a qualidade de um descritor quando fica
+claramente acima do \textit{baseline}.
+
+\subsection{E1: ataques conhecidos (cenário A)}\label{sec:e1}
+
+A Tabela~\ref{tab:A} resume o cenário A e a Tabela~\ref{tab:A_ataque} detalha
+o APCER por ataque. O resultado principal é que \textbf{a tarefa com ataques
+conhecidos está saturada}. O \textit{baseline} trivial já obtém APCER de
+$2{,}4 \pm 0{,}6$ com BPCER de $5{,}3 \pm 1{,}8$ e acurácia de 96\%; seu pior
+caso é \textit{elastic} ($8{,}5 \pm 1{,}7$), a única transformação que quase
+não altera as estatísticas globais de intensidade. LBP+SVM, LBP+RF e as três
+CNNs ficam entre 0,1 e 0,2 de APCER, isto é, erram de zero a dois ataques em
+450, com pior caso abaixo de 1. HOG+SVM ($1{,}0 \pm 0{,}1$) e Gabor+SVM
+($2{,}4 \pm 1{,}4$) erram um pouco mais, concentrados em \textit{elastic} e,
+no caso do Gabor, em \textit{noise}. O BPCER fica entre 4,7 e 6,1 para
+todos, perto dos 5\% fixados na validação, o que mostra que o limiar
+transfere bem para o teste.
+
+Esses números não permitem ordenar os melhores métodos: as diferenças entre
+LBP+SVM, LBP+RF, ResNet18, EfficientNet-B0 e MobileNetV3-Small são menores
+que um erro por ataque e menores que o desvio entre sementes. Também não
+indicam robustez: como até estatísticas simples de pixel acertam quase tudo,
+um APCER próximo de zero aqui diz apenas que os ataques sintéticos, quando
+vistos no treino, deixam marcas fáceis de detectar. As matrizes de confusão
+(Figura~\ref{fig:confusao}, soma das três sementes) mostram o mesmo padrão: os erros são
+quase todos legítimas rejeitadas, consequência do BPCER de 5\% escolhido.
+
+\begin{table}[t]
+  \centering
+  \caption{Cenário A (todos os ataques no treino). APCER, BPCER, acurácia e
+  F1 no teste, com o limiar fixado para BPCER de 5\% na validação; pior caso é
+  o maior APCER entre os cinco ataques. O tempo de treino é indicativo
+  (Seção~\ref{sec:custo}).}
+  \label{tab:A}
+  \resizebox{\linewidth}{!}{\input{tabelas/tabela1_cenarioA}}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Cenário A: APCER por tipo de ataque.}
+  \label{tab:A_ataque}
+  \small
+  \input{tabelas/tabela2_A_por_ataque}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figura1_confusao_A.png}
+  \caption{Matrizes de confusão no teste do cenário A (soma das três
+  sementes; percentuais por linha).}
+  \label{fig:confusao}
+\end{figure}
+
+\subsection{E2: ataque não visto (cenário B)}\label{sec:e2}
+
+No cenário B, um ataque fica fora do treino e da validação, e o limiar é
+escolhido sem ele. A Tabela~\ref{tab:B} resume as cinco rodadas de cada
+método; a Tabela~\ref{tab:B_reservado} mostra o APCER no ataque reservado, e a
+Tabela~\ref{tab:B_degradacao}, a degradação em relação ao cenário A
+(Figura~\ref{fig:AvsB}).
+
+Considerando o APCER médio no ataque reservado, os melhores resultados são
+ResNet18 ($7{,}1 \pm 5{,}2$), EfficientNet-B0 ($7{,}3 \pm 4{,}6$) e LBP+SVM
+($9{,}0 \pm 3{,}8$). Os desvios dos três se sobrepõem, então os tratamos como
+empate técnico. Em seguida vêm HOG+SVM ($15{,}0$), o \textit{baseline}
+($16{,}6$), MobileNetV3-Small ($17{,}0 \pm 8{,}9$) e LBP+RF ($20{,}7 \pm
+11{,}3$); Gabor+SVM é claramente o pior ($39{,}1 \pm 4{,}6$). Três
+observações se destacam:
+
+\begin{itemize}
+  \item \textbf{A dificuldade depende do ataque reservado.} \textit{Blur} e
+  \textit{print} continuam sendo detectados por todos os métodos mesmo sem
+  aparecer no treino (APCER $\le 2$, exceto o \textit{baseline} em
+  \textit{blur}). Já \textit{elastic}, \textit{noise} e \textit{dilate}
+  concentram os erros.
+  \item \textbf{Os erros são complementares entre famílias.} Com
+  \textit{elastic} reservado, as CNNs erram bem menos que os clássicos
+  (ResNet18 $10{,}7$, EfficientNet-B0 $17{,}8$ e MobileNetV3-Small $24{,}4$,
+  contra $43{,}0$ do LBP+SVM e de $30{,}7$ a $74{,}1$ dos demais métodos). Com \textit{noise}
+  reservado ocorre o inverso: LBP+SVM e HOG+SVM ficam em 0 e $0{,}4$,
+  enquanto as CNNs vão de $15{,}9$ a $40{,}0$, com grande variação entre
+  sementes. O LBP com SVM, que trabalha sobre microtextura, reconhece o ruído
+  como anomalia mesmo sem tê-lo visto; as CNNs parecem lidar melhor com uma
+  deformação geométrica das cristas.
+  \item \textbf{O classificador importa.} Com o mesmo descritor LBP, o Random
+  Forest se degrada bem mais que o SVM ($20{,}4$ contra $9{,}0$ p.p.),
+  sobretudo com \textit{noise} reservado ($49{,}6 \pm 41{,}0$ contra 0). A
+  maior CNN não é garantia de generalização, mas a menor, MobileNetV3-Small,
+  foi a que mais se degradou entre as três.
+\end{itemize}
+
+O pior caso por rodada tem desvios muito grandes (por exemplo, $7{,}3 \pm
+15{,}3$ na ResNet18), porque a média esconde rodadas quase perfeitas e uma
+rodada com muitos erros. O APCER no teste inteiro, que mistura o ataque
+reservado com quatro ataques vistos, dilui essa queda e não deve ser usado
+sozinho para julgar generalização.
+
+\begin{table}[t]
+  \centering
+  \caption{Cenário B (\textit{leave-one-attack-out}), média das cinco rodadas
+  por método. Degradação: APCER no ataque reservado menos o APCER do mesmo
+  ataque no cenário A, em pontos percentuais.}
+  \label{tab:B}
+  \resizebox{\linewidth}{!}{\input{tabelas/tabela3_cenarioB}}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Cenário B: APCER no ataque reservado (coluna = ataque fora do
+  treino).}
+  \label{tab:B_reservado}
+  \small
+  \input{tabelas/tabela4_B_reservado}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Cenário B: degradação (p.p.) em relação ao cenário A, por ataque
+  reservado.}
+  \label{tab:B_degradacao}
+  \small
+  \input{tabelas/tabela5_B_degradacao}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figura2_A_vs_B.png}
+  \caption{APCER de cada ataque quando visto no treino (cenário A) e quando
+  reservado (cenário B), por método.}
+  \label{fig:AvsB}
+\end{figure}
+
+\subsection{E3: matriz de generalização}\label{sec:e3}
+
+Na matriz de generalização, cada modelo é treinado com legítimas e um único
+ataque e testado em todos (Figura~\ref{fig:E3}). A diagonal, ataque visto,
+fica entre 0 e 1,2 para todos os métodos (Tabela~\ref{tab:E3}), o que repete
+a saturação do cenário A. Fora da diagonal, a EfficientNet-B0 é a que melhor
+transfere ($30{,}8 \pm 1{,}4$), com o menor desvio entre sementes. Depois vêm
+LBP+RF ($35{,}0$), LBP+SVM ($37{,}9$), ResNet18 ($38{,}8$), HOG+SVM ($39{,}5$)
+e o \textit{baseline} ($39{,}8$), próximos entre si; MobileNetV3-Small
+($47{,}3$) e Gabor+SVM ($51{,}9$) transferem pior.
+
+As colunas da matriz mostram quais ataques são difíceis de detectar sem
+exemplos: \textit{noise} e \textit{elastic} têm APCER médio fora da diagonal
+acima de 40 para quase todos os métodos (a exceção é o HOG+SVM em
+\textit{noise}, 24,6). \textit{Blur} e \textit{print} são os mais fáceis de
+detectar sem exemplos (médias de 1 a 37, conforme o método). A EfficientNet-B0, por
+exemplo, detecta \textit{blur}, \textit{dilate} e \textit{print} não vistos
+com APCER médio de 1,3, 10,3 e 12,1, mas deixa passar a maior parte de
+\textit{noise} (58,1) e \textit{elastic} (72,1).
+
+As linhas mostram de que ataque se aprende algo que vale para os outros. Os
+modelos treinados apenas com \textit{noise} transferem mal na maioria dos
+métodos: o APCER médio nos outros ataques passa de 45 em sete dos oito (a
+exceção é a EfficientNet-B0, com 32,3), e o LBP+SVM chega a aceitar 89\%
+deles. Isso sugere que esses modelos aprendem um detector de ruído, e não uma
+noção geral de digital alterada. Treinar com \textit{elastic} dá a melhor
+transferência em sete dos oito métodos (por exemplo, 12,5 no LBP+SVM, 14,8 na
+EfficientNet-B0 e 16,4 no HOG+SVM). A matriz também não é simétrica: modelos
+treinados com \textit{elastic} detectam quase todo \textit{blur} (APCER de 0
+a 21), mas os treinados com \textit{blur} deixam passar boa parte de
+\textit{elastic} (de 12 a 88, conforme o método); a semelhança entre
+transformações não é uma relação de mão dupla.
+
+\begin{table}[t]
+  \centering
+  \caption{Matriz de generalização (treino com um único ataque): APCER médio
+  na diagonal (ataque visto) e fora dela (os quatro ataques não vistos).}
+  \label{tab:E3}
+  \small
+  \input{tabelas/tabela6_E3_resumo}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figura3_E3_matrizes.png}
+  \caption{Matrizes de generalização (APCER médio nas três sementes; linha =
+  ataque do treino, coluna = ataque do teste).}
+  \label{fig:E3}
+\end{figure}
+
+\subsection{E4: severidade do ataque}\label{sec:e4}
+
+O experimento de severidade aplica os modelos do cenário A, treinados com
+intensidade $\times 1$, a ataques mais fracos ou mais fortes
+(Tabela~\ref{tab:E4} e Figura~\ref{fig:E4}). Ataques mais fortes que os do
+treino ($\times 1{,}5$) são detectados por todos (APCER $\le 3{,}1$). A queda
+aparece quando o ataque fica mais sutil. Em $\times 0{,}5$ (leve), ResNet18
+($8{,}8 \pm 4{,}9$), MobileNetV3-Small ($10{,}9 \pm 5{,}7$) e LBP+SVM
+($11{,}4 \pm 1{,}9$) seguem como os mais resistentes, com desvios que se
+sobrepõem. Em $\times 0{,}25$ (sutil), nenhum método resiste: o melhor,
+LBP+SVM, ainda aceita $31{,}9 \pm 2{,}6$\% dos ataques, seguido de
+MobileNetV3-Small ($33{,}0$), EfficientNet-B0 ($36{,}5$), LBP+RF ($37{,}9$) e
+ResNet18 ($39{,}0$). HOG+SVM e Gabor+SVM ficam piores que o próprio
+\textit{baseline} nesse nível (67,0 e 70,8, contra 50,2).
+
+A curva também depende do ataque. \textit{Print} é o mais difícil quando
+sutil: no nível $\times 0{,}25$, o melhor método (ResNet18) aceita 62,6\% e os
+demais, de 78 a 98\%; no nível leve, a ResNet18 aceita 38,5\% e o LBP+SVM,
+56,3\%. \textit{Blur} sutil também passa com frequência (51 a 92\%). Já
+\textit{elastic} e \textit{noise} sutis continuam sendo detectados por
+LBP+SVM e EfficientNet-B0 (APCER de 0 a 20). Ou seja, o desempenho perfeito
+no cenário A vale para a intensidade usada no treino, e não para versões mais
+discretas dos mesmos ataques.
+
+\begin{table}[t]
+  \centering
+  \caption{Severidade: APCER geral dos modelos do cenário A em ataques com
+  intensidade multiplicada por 0,25, 0,5, 1 e 1,5 (mesmo limiar e mesmas
+  imagens de origem em todos os níveis).}
+  \label{tab:E4}
+  \small
+  \input{tabelas/tabela7_E4_severidade}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figura4_E4_severidade.png}
+  \caption{APCER em função da intensidade do ataque, por método.}
+  \label{fig:E4}
+\end{figure}
+
+\subsection{Análise dos erros}\label{sec:erros}
+
+A Figura~\ref{fig:aceitos} mostra exemplos de ataques do cenário B aceitos
+como legítimos na semente 0. Uma mesma imagem com \textit{dilate} (primeira
+coluna) engana sete dos oito métodos: trata-se de uma digital que já tinha
+cristas grossas e escuras, de modo que o engrossamento quase não a altera.
+Os ataques \textit{elastic} aceitos mantêm cristas contínuas e bem definidas,
+só deslocadas, e os \textit{noise} aceitos têm o ruído visível sobretudo no
+fundo, com as cristas preservadas. O \textit{baseline} aceita até imagens
+com \textit{blur} forte, já que só observa estatísticas globais. Esses casos
+indicam que os erros vêm principalmente de ataques que, para aquela digital
+específica, ficaram parecidos com uma captura legítima, e não de falhas
+aleatórias.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figura5_aceitos_B.png}
+  \caption{Ataques não vistos no treino (cenário B, semente 0) aceitos como
+  legítimos; o título de cada imagem indica o ataque reservado, e o número
+  entre parênteses, o total de ataques aceitos nas cinco rodadas.}
+  \label{fig:aceitos}
+\end{figure}
+
+\subsection{Custo computacional}\label{sec:custo}
+
+A Figura~\ref{fig:custo} relaciona o tempo de treino no cenário A com o APCER
+no ataque reservado do cenário B. Os tempos são apenas indicativos: os
+métodos clássicos rodaram na CPU, vários em paralelo e disputando os mesmos
+núcleos, e as CNNs rodaram uma de cada vez na GPU.
+Com essa ressalva, todos os treinos levaram de 11~s (\textit{baseline}) a
+cerca de 3,5~min (HOG+SVM), e as CNNs, com transferência de aprendizado e
+poucas épocas, treinaram em 35 a 62~s, tempo comparável ao dos clássicos.
+Neste problema, portanto, o custo não foi um fator decisivo na escolha entre
+as famílias. O tempo dos clássicos inclui a extração de características e a
+busca de hiperparâmetros.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figura6_custo.png}
+  \caption{Tempo de treino (cenário A) versus APCER médio no ataque reservado
+  (cenário B). Tempos indicativos: clássicos na CPU em paralelo, CNNs na GPU.}
+  \label{fig:custo}
+\end{figure}
+
+\subsection{Limitações}\label{sec:limitacoes}
+
+\begin{itemize}
+  \item \textbf{Ataques sintéticos.} Os ataques são transformações de
+  imagens legítimas, e não capturas de dedos falsos. O cenário B mede a
+  generalização entre transformações, não entre materiais, e os números não
+  devem ser comparados com os de bases como as da LivDet.
+  \item \textbf{Uma base e baixa resolução.} Todos os resultados vêm do
+  SOCOFing, com imagens reduzidas a $128\times128$ pixels; detalhes finos,
+  como poros, que ajudam a distinguir materiais reais, ficam fora do alcance.
+  \item \textbf{Pequeno número de amostras por ataque.} Com 90 imagens por
+  ataque no teste e três sementes, diferenças de poucos pontos percentuais
+  estão dentro da variação observada; por isso falamos em empates técnicos.
+  \item \textbf{Hiperparâmetros das CNNs fixos.} As redes usaram uma única
+  configuração de treino (taxa de aprendizado, épocas e aumento de dados), ao
+  passo que os clássicos tiveram busca de hiperparâmetros na validação. Outra
+  configuração poderia mudar a posição relativa das CNNs.
+  \item \textbf{Tempos não controlados.} Os tempos de treino foram medidos em
+  condições diferentes (CPU em paralelo e GPU) e servem apenas como ordem de
+  grandeza.
+\end{itemize}

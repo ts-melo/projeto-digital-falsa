@@ -128,6 +128,23 @@ class Tabelas:
         self.md += [f"\n## {titulo}\n", *linhas]
         if nota:
             self.md.append(f"\n{nota}")
+        self.latex(Path(arquivo).stem, cab, d)
+
+    @staticmethod
+    def latex(stem, cab, d):
+        """Só o tabular (booktabs) em artigo/tabelas/<stem>.tex; legenda fica no artigo."""
+        def esc(x):
+            x = str(x).replace("\\", "").replace("&", r"\&").replace("%", r"\%").replace("_", r"\_")
+            return x.replace("±", r"$\pm$")
+        cols = "l" + "c" * (len(cab) - 1)
+        out = [f"% gerado por src/make_figures.py - não editar à mão",
+               rf"\begin{{tabular}}{{{cols}}}", r"\toprule",
+               " & ".join(esc(c) for c in cab) + r" \\", r"\midrule"]
+        out += [" & ".join([esc(i)] + [esc(v) for v in r]) + r" \\" for i, r in d.iterrows()]
+        out += [r"\bottomrule", r"\end{tabular}"]
+        dst = ROOT / "artigo" / "tabelas"
+        dst.mkdir(parents=True, exist_ok=True)
+        (dst / f"{stem}.tex").write_text("\n".join(out) + "\n", encoding="utf-8")
 
     def salva(self):
         (OUT / "tabelas.md").write_text("\n".join(self.md) + "\n", encoding="utf-8")
