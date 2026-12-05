@@ -1,0 +1,2 @@
+method,scenario,held_out,seed,data,device,t_load_s,t_train_s,epochs_run,best_epoch,auc_val,lr,batch,max_epochs
+efficientnet_b0,S,dilate,0,processed_s0,NVIDIA GeForce RTX 2050,0.0581749000120908,24.281066399998963,5,1,0.9999506172839506,0.0003,64,15

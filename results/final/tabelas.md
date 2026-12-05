@@ -83,6 +83,9 @@ Coluna = ataque que ficou fora do treino e da validação.
 | LBP + RF | 3 | 0,0 ± 0,0 | 35,0 ± 3,9 |
 | HOG + SVM | 3 | 1,2 ± 0,6 | 39,5 ± 2,4 |
 | Gabor + SVM | 3 | 0,7 ± 0,2 | 51,9 ± 8,0 |
+| ResNet18 | 3 | 0,0 ± 0,0 | 38,8 ± 2,4 |
+| EfficientNet-B0 | 3 | 0,1 ± 0,3 | 30,8 ± 1,4 |
+| MobileNetV3-Small | 3 | 0,1 ± 0,1 | 47,3 ± 4,8 |
 
 Fora da diagonal = média dos 20 pares (ataque de treino != ataque de teste).
 

@@ -1,0 +1,8 @@
+method,scenario,held_out,seed,target_bpcer,threshold,attack,apcer,bpcer,accuracy,f1,tn,fp,fn,tp
+efficientnet_b0,S,dilate,1,0.05,-3.151806592941284,ALL,0.30666666666666664,0.057777777777777775,0.8177777777777778,0.7918781725888325,424.0,26.0,138.0,312.0
+efficientnet_b0,S,dilate,1,0.05,-3.151806592941284,blur,0.0,,,,,,,
+efficientnet_b0,S,dilate,1,0.05,-3.151806592941284,dilate,0.0,,,,,,,
+efficientnet_b0,S,dilate,1,0.05,-3.151806592941284,elastic,0.5333333333333333,,,,,,,
+efficientnet_b0,S,dilate,1,0.05,-3.151806592941284,noise,0.8333333333333334,,,,,,,
+efficientnet_b0,S,dilate,1,0.05,-3.151806592941284,print,0.16666666666666666,,,,,,,
+efficientnet_b0,S,dilate,1,0.05,-3.151806592941284,WORST_CASE,0.8333333333333334,,,,,,,
