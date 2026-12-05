@@ -1,5 +1,56 @@
-% ESCREVER SOMENTE DEPOIS DOS NÚMEROS (regra do projeto: não presumir quem vence).
-% Responder à pergunta de pesquisa; retomar a limitação (ataques sintéticos ->
-% generalização entre transformações, não entre materiais); trabalhos futuros
-% (ex.: avaliar em bases com ataques físicos, como as do LivDet).
-\textit{[A escrever após os resultados.]}
+% Conclusões. Escrita depois de todos os números (Seção de experimentos).
+
+Este trabalho comparou oito métodos de detecção de ataques de apresentação em
+impressões digitais (um \textit{baseline} trivial, quatro combinações de
+descritores manuais com classificadores e três CNNs pré-treinadas) sob um
+mesmo protocolo, com ataques sintéticos gerados a partir do SOCOFing e três
+repetições independentes. A pergunta de pesquisa tinha duas partes, e as
+respostas são diferentes para cada uma.
+
+\textbf{Quais métodos distinguem melhor digitais legítimas de falsas?} Com
+ataques conhecidos, a pergunta não tem resposta útil nesta base: LBP+SVM,
+LBP+RF e as três CNNs chegam a APCER entre 0,1 e 0,2\% com BPCER de 5\%, e
+até o \textit{baseline} de estatísticas de pixel obtém 2,4\%. A tarefa
+sintética, quando os ataques aparecem no treino, é resolvida por informação
+muito simples, e um APCER próximo de zero nesse cenário não indica robustez.
+
+\textbf{Qual método se degrada menos diante de ataques não vistos?} Aqui as
+diferenças aparecem, mas nenhum método vence em todos os experimentos. No
+\textit{leave-one-attack-out}, ResNet18 (7,1\%), EfficientNet-B0 (7,3\%) e
+LBP+SVM (9,0\%) formam um grupo à frente, empatado dentro da variação entre
+sementes. Na matriz de generalização, que treina com um único ataque, a
+EfficientNet-B0 é a que melhor transfere (30,8\% contra 35 a 52\% dos
+demais). Diante de ataques mais sutis que os do treino, ResNet18,
+MobileNetV3-Small e LBP+SVM resistem melhor no nível intermediário, mas no
+nível mais sutil todos os métodos aceitam ao menos 31,9\% dos ataques. Em
+conjunto, as CNNs maiores e o LBP com SVM são as escolhas mais robustas;
+Gabor+SVM foi o pior em todos os cenários de generalização, e a
+MobileNetV3-Small mostrou que uma CNN pré-treinada não é, por si só, garantia
+de generalização.
+
+Três achados vão além da classificação dos métodos. Primeiro, os erros das
+duas famílias são complementares: as CNNs lidam melhor com a deformação
+elástica não vista, e o LBP+SVM, com o ruído não visto. Segundo, o
+classificador importa tanto quanto o descritor: com as mesmas características
+LBP, o Random Forest se degradou mais que o dobro do SVM (20,4 contra 9,0
+pontos percentuais). Terceiro, a dificuldade
+depende mais do ataque que do método: suavização e binarização são detectadas
+por quase todos mesmo sem exemplos, enquanto ruído e deformação elástica
+concentram os erros quando ficam fora do treino, e treinar apenas com ruído
+ensina pouco sobre os outros ataques.
+
+A principal limitação é o uso de ataques sintéticos: o estudo mede a
+generalização entre transformações de imagem, não entre materiais de
+falsificação, e os números não se transferem diretamente para ataques
+físicos. O controle da borda e o \textit{baseline} trivial mostraram como é
+fácil obter resultados inflados nesse tipo de cenário, e recomendamos que
+ambos acompanhem avaliações semelhantes.
+
+Como trabalhos futuros, sugerimos: (i) repetir o protocolo em bases com
+ataques físicos, como as das competições LivDet
+\cite{casula2021livdet,micheletto2022livdet}; (ii) combinar um descritor de
+textura com uma CNN, aproveitando a complementaridade observada; (iii) treinar
+com ataques de intensidades variadas, para reduzir a queda diante de ataques
+sutis; e (iv) usar imagens em maior resolução e mapas de ativação como o
+Grad-CAM \cite{selvaraju2017gradcam} para verificar em que regiões da digital
+as redes baseiam suas decisões.
