@@ -51,13 +51,25 @@ A moldura das fotos do SOCOFing é cortada antes dos ataques (`read_raw` em
 
 ### Tudo de uma vez
 
-    python src/run_all.py              # dados que faltarem + E1 (A), E2 (B), E3 (S), E4 (severidade) + resumos
-    python src/run_all.py --dry_run    # só mostra o que faria
-    python src/run_all.py --steps A SEV --methods lbp_svm --seeds 0 --jobs 4
+O `src/run_all.py` roda os 8 métodos: os 5 clássicos (`src/train_classic.py`) e
+as 3 CNNs (`src/train_cnn.py`: `resnet18`, `efficientnet_b0`,
+`mobilenet_v3_small`). Gera os dados que faltarem, os experimentos E1 (A),
+E2 (B), E3 (S) e E4 (severidade), e os resumos.
 
-Rodadas que já têm `results/metrics/<tag>.csv` são puladas (dá para interromper
-e continuar); `--force` refaz. Logs em `results/logs/<tag>.log`. Do zero, as
-225 rodadas levam por volta de 1 hora num notebook de 8 núcleos.
+    python src/run_all.py              # o que ainda não foi rodado (família all)
+    python src/run_all.py --dry_run    # só mostra o que faria
+    python src/run_all.py --family classic --jobs 4
+    python src/run_all.py --family cnn
+    python src/run_all.py --steps A SEV --methods mobilenet_v3_small --seeds 0
+
+Os clássicos rodam em paralelo (`--jobs`). As CNNs usam a placa de vídeo e
+rodam depois, uma de cada vez (`--gpu_jobs`, padrão 1). `--family` é
+`classic`, `cnn` ou `all` (padrão). `--methods` aceita qualquer um dos 8
+nomes; se `--family` não for `all`, só correm os métodos dessa família.
+Rodadas que já têm `results/metrics/<tag>.csv` são puladas (dá para
+interromper e continuar); `--force` refaz. Logs em `results/logs/<tag>.log`.
+Só os clássicos (`--family classic`), do zero, são as 225 rodadas e levam
+por volta de 1 hora num notebook de 8 núcleos. As CNNs ficam em sequência.
 
 ### Uma rodada por vez
 
@@ -84,6 +96,8 @@ Severidade (E4) para os clássicos: rodar o cenário A com `--severity`
 Mesmos cenários, saídas e avaliação dos clássicos. Usa a placa de vídeo se o
 PyTorch tiver suporte a CUDA (`torch.cuda.is_available()`); `--cpu` força o
 processador. Os pesos do melhor modelo ficam em `results/models/<tag>.pt`.
+Esses três métodos também entram no `src/run_all.py` (`--family cnn`, ou
+`--methods` com `resnet18`, `efficientnet_b0` e `mobilenet_v3_small`).
 
 ## Tabelas e figuras finais (relatório)
 
