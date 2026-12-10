@@ -47,7 +47,7 @@ vistos no treino, deixam marcas fáceis de detectar. As matrizes de confusão
 (Figura~\ref{fig:confusao}, soma das três sementes) mostram o mesmo padrão: os erros são
 quase todos legítimas rejeitadas, consequência do BPCER de 5\% escolhido.
 
-\begin{table}[t]
+\begin{table}[htbp]
   \centering
   \caption{Cenário A (todos os ataques no treino). APCER, BPCER, acurácia e
   F1 no teste, com o limiar fixado para BPCER de 5\% na validação; pior caso é
@@ -57,7 +57,7 @@ quase todos legítimas rejeitadas, consequência do BPCER de 5\% escolhido.
   \resizebox{\linewidth}{!}{\input{tabelas/tabela1_cenarioA}}
 \end{table}
 
-\begin{table}[t]
+\begin{table}[htbp]
   \centering
   \caption{Cenário A: APCER por tipo de ataque.}
   \label{tab:A_ataque}
@@ -65,7 +65,7 @@ quase todos legítimas rejeitadas, consequência do BPCER de 5\% escolhido.
   \input{tabelas/tabela2_A_por_ataque}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{figura1_confusao_A.png}
   \caption{Matrizes de confusão no teste do cenário A (soma das três
@@ -117,7 +117,7 @@ rodada com muitos erros. O APCER no teste inteiro, que mistura o ataque
 reservado com quatro ataques vistos, dilui essa queda e não deve ser usado
 sozinho para julgar generalização.
 
-\begin{table}[t]
+\begin{table}[htbp]
   \centering
   \caption{Cenário B (\textit{leave-one-attack-out}), média das cinco rodadas
   por método. Degradação: APCER no ataque reservado menos o APCER do mesmo
@@ -126,7 +126,7 @@ sozinho para julgar generalização.
   \resizebox{\linewidth}{!}{\input{tabelas/tabela3_cenarioB}}
 \end{table}
 
-\begin{table}[t]
+\begin{table}[htbp]
   \centering
   \caption{Cenário B: APCER no ataque reservado (coluna = ataque fora do
   treino).}
@@ -135,7 +135,7 @@ sozinho para julgar generalização.
   \input{tabelas/tabela4_B_reservado}
 \end{table}
 
-\begin{table}[t]
+\begin{table}[htbp]
   \centering
   \caption{Cenário B: degradação (p.p.) em relação ao cenário A, por ataque
   reservado.}
@@ -144,7 +144,7 @@ sozinho para julgar generalização.
   \input{tabelas/tabela5_B_degradacao}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{figura2_A_vs_B.png}
   \caption{APCER de cada ataque quando visto no treino (cenário A) e quando
@@ -185,7 +185,7 @@ a 21), mas os treinados com \textit{blur} deixam passar boa parte de
 \textit{elastic} (de 12 a 88, conforme o método); a semelhança entre
 transformações não é uma relação de mão dupla.
 
-\begin{table}[t]
+\begin{table}[htbp]
   \centering
   \caption{Matriz de generalização (treino com um único ataque): APCER médio
   na diagonal (ataque visto) e fora dela (os quatro ataques não vistos).}
@@ -194,7 +194,7 @@ transformações não é uma relação de mão dupla.
   \input{tabelas/tabela6_E3_resumo}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{figura3_E3_matrizes.png}
   \caption{Matrizes de generalização (APCER médio nas três sementes; linha =
@@ -226,7 +226,7 @@ LBP+SVM e EfficientNet-B0 (APCER de 0 a 20). Ou seja, o desempenho perfeito
 no cenário A vale para a intensidade usada no treino, e não para versões mais
 discretas dos mesmos ataques.
 
-\begin{table}[t]
+\begin{table}[htbp]
   \centering
   \caption{Severidade: APCER geral dos modelos do cenário A em ataques com
   intensidade multiplicada por 0,25, 0,5, 1 e 1,5 (mesmo limiar e mesmas
@@ -236,7 +236,7 @@ discretas dos mesmos ataques.
   \input{tabelas/tabela7_E4_severidade}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{figura4_E4_severidade.png}
   \caption{APCER em função da intensidade do ataque, por método.}
@@ -257,9 +257,9 @@ indicam que os erros vêm principalmente de ataques que, para aquela digital
 específica, ficaram parecidos com uma captura legítima, e não de falhas
 aleatórias.
 
-\begin{figure}[t]
+\begin{figure}[p]
   \centering
-  \includegraphics[width=\linewidth]{figura5_aceitos_B.png}
+  \includegraphics[width=0.85\linewidth]{figura5_aceitos_B.png}
   \caption{Ataques não vistos no treino (cenário B, semente 0) aceitos como
   legítimos; o título de cada imagem indica o ataque reservado, e o número
   entre parênteses, o total de ataques aceitos nas cinco rodadas.}
@@ -279,7 +279,7 @@ Neste problema, portanto, o custo não foi um fator decisivo na escolha entre
 as famílias. O tempo dos clássicos inclui a extração de características e a
 busca de hiperparâmetros.
 
-\begin{figure}[t]
+\begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{figura6_custo.png}
   \caption{Tempo de treino (cenário A) versus APCER médio no ataque reservado
