@@ -1,0 +1,101 @@
+% Versão IEEEtran (conferência, A4) do mesmo artigo.
+% O texto continua em secoes/, tabelas/ e referencias.bib: editar lá
+% atualiza as duas versões. Compilar nesta pasta com pdfLaTeX + BibTeX:
+%   pdflatex main_ieee && bibtex main_ieee && pdflatex main_ieee && pdflatex main_ieee
+\documentclass[conference,a4paper]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{cuted}
+\usepackage{needspace}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figuras/}}
+\emergencystretch=1.5em
+\stripsep=6pt plus 2pt minus 2pt
+
+% Tabelas largas continuam flutuando no topo. As figuras entram na
+% largura da página, no ponto do texto em que são citadas, em vez de
+% irem para uma página só de figuras.
+\makeatletter
+\expandafter\let\expandafter\table\csname table*\endcsname
+\expandafter\let\expandafter\endtable\csname endtable*\endcsname
+\RenewDocumentEnvironment{figure}{o +b}{%
+  \edef\ieee@flat{\detokenize{#2}}%
+  \ifnum\pdfmatch{figura5_aceitos_B}{\ieee@flat}>0
+    \needspace{0.82\textheight}%
+  \else
+    \needspace{0.56\textheight}%
+  \fi
+  \begin{strip}
+  \noindent\begin{minipage}{\textwidth}
+  \def\@captype{figure}%
+  #2
+  \end{minipage}
+  \end{strip}
+}{}
+\makeatother
+
+% A grade de exemplos aceitos é alta; sem o limite ela estoura a página
+% e não sobra texto em volta.
+\makeatletter
+\let\ieee@includegraphics\includegraphics
+\renewcommand{\includegraphics}[2][]{%
+  \def\ieee@file{#2}%
+  \def\ieee@alta{figura5_aceitos_B.png}%
+  \def\ieee@matrizes{figura3_E3_matrizes.png}%
+  \ifx\ieee@file\ieee@alta
+    \ieee@includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{#2}%
+  \else\ifx\ieee@file\ieee@matrizes
+    \ieee@includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{#2}%
+  \else
+    \ieee@includegraphics[#1]{#2}%
+  \fi\fi
+}
+\makeatother
+
+\title{Detecção de ataques de apresentação em impressões digitais:
+comparação de descritores clássicos e redes convolucionais diante de
+ataques não vistos no treinamento}
+
+\author{%
+\IEEEauthorblockN{Davi Komori Araujo}
+\IEEEauthorblockA{Análise Forense Digital / Biometria}
+\and
+\IEEEauthorblockN{Thaís Souza de Melo}
+\IEEEauthorblockA{Análise Forense Digital / Biometria}}
+
+\markboth{Análise Forense Digital / Biometria}%
+{Komori e Melo: Detecção de ataques de apresentação}
+
+\begin{document}
+
+\IEEEtitleabstractindextext{\input{secoes/resumo}}
+\maketitle
+\IEEEdisplaynontitleabstractindextext
+\IEEEpeerreviewmaketitle
+
+\section{Introdução}\label{sec:intro}
+\input{secoes/introducao}
+
+\section{Revisão da literatura}\label{sec:revisao}
+\input{secoes/revisao}
+
+\section{Metodologia}\label{sec:metodologia}
+\input{secoes/metodologia}
+
+\section{Experimentos}\label{sec:experimentos}
+\input{secoes/experimentos}
+
+\section{Conclusões}\label{sec:conclusao}
+\input{secoes/conclusao}
+
+\bibliographystyle{IEEEtran}
+\bibliography{referencias}
+
+\end{document}
