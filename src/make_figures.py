@@ -288,7 +288,7 @@ def fig_confusao(m):
         ax.tick_params(length=0)
         for sp in ax.spines.values():
             sp.set_visible(False)
-    fig.suptitle("Figura 1 - Matrizes de confusão, cenário A (soma das sementes; % por linha)",
+    fig.suptitle("Matrizes de confusão, cenário A (soma das sementes; % por linha)",
                  fontsize=11)
     fig.savefig(OUT / "figura1_confusao_A.png", dpi=150)
     plt.close(fig)
@@ -322,7 +322,7 @@ def fig_A_vs_B(d):
          plt.Line2D([], [], marker="o", color=TEXTO2, ls="none", ms=8)]
     fig.legend(h, ["visto no treino (cenário A)", "não visto (cenário B)"],
                loc="outside lower center", ncol=2, frameon=False)
-    fig.suptitle("Figura 2 - Quanto cada método piora quando o ataque não foi visto no treino "
+    fig.suptitle("Quanto cada método piora quando o ataque não foi visto no treino "
                  "(média das sementes)", fontsize=11)
     fig.savefig(OUT / "figura2_A_vs_B.png", dpi=150)
     plt.close(fig)
@@ -363,7 +363,7 @@ def fig_E3(s):
     cb = fig.colorbar(im, cax=fig.add_axes([1 - 1.0 / W, 0.3, 0.18 / W, 0.4]))
     cb.set_label("APCER (%) - falsas aceitas")
     cb.outline.set_visible(False)
-    fig.suptitle("Figura 3 - Matriz de generalização: treina com um ataque, testa em cada um\n"
+    fig.suptitle("Matriz de generalização: treina com um ataque, testa em cada um\n"
                  "(média das sementes; diagonal em negrito)", fontsize=11, y=1 - 0.12 / H)
     fig.savefig(OUT / "figura3_E3_matrizes.png", dpi=150)
     plt.close(fig)
@@ -399,7 +399,7 @@ def fig_E4(m):
     axes[1, 1].set_xlabel("severidade do ataque no teste (fator sobre a intensidade do treino)")
     h, lab = axes[0, 0].get_legend_handles_labels()
     fig.legend(h, lab, loc="outside lower center", ncol=min(len(metodos), 5), frameon=False)
-    fig.suptitle("Figura 4 - Severidade: modelo do cenário A, limiar da validação (BPCER 5%); "
+    fig.suptitle("Severidade: modelo do cenário A, limiar da validação (BPCER 5%); "
                  "média das sementes", fontsize=11)
     fig.savefig(OUT / "figura4_E4_severidade.png", dpi=150)
     plt.close(fig)
@@ -448,7 +448,7 @@ def fig_aceitos(m, n_cols=6, seed=0):
                         transform=ax.transAxes)
             if c == 0:
                 ax.set_ylabel(f"{nome(met)}\n({total} aceitos)", fontsize=9.5, color=TEXTO)
-    fig.suptitle(f"Figura 5 - Ataques NÃO vistos no treino (cenário B) aceitos como legítimos "
+    fig.suptitle(f"Ataques NÃO vistos no treino (cenário B) aceitos como legítimos "
                  f"(semente {seed}; título = tipo de ataque reservado)", fontsize=11)
     fig.tight_layout()
     fig.savefig(OUT / "figura5_aceitos_B.png", dpi=150)
@@ -480,7 +480,7 @@ def fig_custo(m, t, d):
     ax.set_ylim(bottom=0)
     limpa_eixos(ax)
     ax.grid(axis="x", color=GRADE, lw=0.8)
-    ax.set_title("Figura 6 - Custo x generalização\n"
+    ax.set_title("Custo x generalização\n"
                  "mais embaixo = generaliza melhor; mais à esquerda = mais barato", fontsize=10.5)
     # rótulos diretos: cada um tenta posições ao redor do ponto até não colidir
     fig.canvas.draw()

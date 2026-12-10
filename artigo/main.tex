@@ -5,7 +5,7 @@
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[brazil]{babel}
+\usepackage[brazilian]{babel}
 \usepackage{lmodern}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{graphicx}
@@ -14,10 +14,14 @@
 \usepackage{siunitx}
 \usepackage{caption}
 \usepackage{subcaption}
+\usepackage[section]{placeins} % figuras não saem da própria seção
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
 
 \sisetup{output-decimal-marker={,}}
+% folga extra para linhas com nomes longos (ex.: MobileNetV3-Small) não
+% passarem da margem
+\setlength{\emergencystretch}{1.5em}
 \graphicspath{{figuras/}}
 
 \title{Detecção de ataques de apresentação em impressões digitais:\\
